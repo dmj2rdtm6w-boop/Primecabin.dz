@@ -106,7 +106,7 @@
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
   }
-  .fade-in { animation: fadeIn 0.26s ease forwards; }
+  .fade-in { animation: fadeIn 0.24s ease forwards; }
 </style>
 </head>
 <body>
@@ -118,12 +118,27 @@
   const { useState, useEffect, useRef, useMemo } = React;
 
   const STORAGE_KEYS = {
-    orders: "primecabin_dz_orders_v2",
-    abandoned: "primecabin_dz_abandoned_v2",
-    settings: "primecabin_dz_settings_v2"
+    orders: "primecabin_dz_orders_v3",
+    abandoned: "primecabin_dz_abandoned_v3",
+    settings: "primecabin_dz_settings_v3",
+    brands: "primecabin_dz_brands_v3"
   };
 
-  const FALLBACK_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'%3E%3Crect width='600' height='600' fill='%23050608'/%3E%3Ctext x='300' y='300' font-family='Cairo,sans-serif' font-weight='bold' font-size='28' fill='%23FF2A1A' text-anchor='middle' dy='.3em'%3EPRIMECABIN DZ 7D%3C/text%3E%3C/svg%3E";
+  function makePlaceholderSvg(title, sub) {
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='640' height='420' viewBox='0 0 640 420'>
+      <defs>
+        <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+          <stop offset='0%' stop-color='#0C0E12'/>
+          <stop offset='100%' stop-color='#050608'/>
+        </linearGradient>
+      </defs>
+      <rect width='640' height='420' rx='28' fill='url(#g)' stroke='#1D222B' stroke-width='2'/>
+      <text x='320' y='175' font-family='Cairo,sans-serif' font-weight='900' font-size='26' fill='#FF2A1A' text-anchor='middle'>PRIME CABIN DZ • 7D</text>
+      <text x='320' y='220' font-family='Cairo,sans-serif' font-weight='800' font-size='22' fill='#F8FAFC' text-anchor='middle'>${title}</text>
+      <text x='320' y='262' font-family='Cairo,sans-serif' font-weight='700' font-size='15' fill='#FBBF24' text-anchor='middle'>${sub}</text>
+    </svg>`;
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
 
   const DEFAULT_SETTINGS = {
     brandEn: "primecabin dz",
@@ -132,6 +147,7 @@
     supportPhone: "0563 73 30 80",
     whatsappPhone: "213563733080",
     heroHeadline: "حماية مثالية لسيارتك",
+    blockedPhones: [],
     tickerMsgs: [
       "تخفيضات أكثر من 20% • primecabin dz (برايم كابين ديزاد) لطابيات 7D",
       "التوصيل لـ 58 ولاية • الدفع عند الاستلام",
@@ -146,7 +162,7 @@
         price: 10800,
         old: 11500,
         badge: "عرض متكامل",
-        img: "https://i.ibb.co/cK5BVxrP/C06588-B4-33-AE-48-B8-9-AFC-82-BFD9-C6-A404.png"
+        img: ""
       },
       {
         id: "floor",
@@ -156,7 +172,7 @@
         price: 7600,
         old: 9900,
         badge: "الأكثر طلباً",
-        img: "https://i.ibb.co/DHZJDfGx/FCA732-E1-4739-4-C8-C-BE06-DE7-D35456439.png"
+        img: ""
       },
       {
         id: "trunk",
@@ -166,7 +182,7 @@
         price: 3900,
         old: 4990,
         badge: "توفير ذكي",
-        img: "https://i.ibb.co/jv9MJCmR/BBA8-D5-CB-B00-F-48-F9-AA0-C-FE128-D434-D5-D.png"
+        img: ""
       }
     ],
     coupons: [
@@ -190,30 +206,30 @@
   };
 
   const DEFAULT_BRANDS = [
-    {name:"Citroën", ar:"ستروين", cat:"util", models:["Berlingo","C3 Nouvelle"]},
-    {name:"Chevrolet", ar:"شيفروليه", cat:"sedan", models:["Aveo"]},
-    {name:"Chery", ar:"شيري", cat:"suv", models:["Tiggo 2 Pro","Tiggo 4 Pro","Tiggo 7 Pro"]},
-    {name:"Audi", ar:"أودي", cat:"suv", models:["A3","A6","S3","Q3 2013-2018","Q3 Nouveau","Q5 2009-2018","Q5 2023+"]},
-    {name:"Geely", ar:"جيلي", cat:"suv", models:["Coolray","GX3 Pro"]},
-    {name:"GAC", ar:"جاك", cat:"suv", models:["GS3"]},
-    {name:"Fiat", ar:"فيات", cat:"util", models:["500","500X","Tipo","Doblo","Doblo Panorama","Ducato","Scudo"]},
-    {name:"Dacia", ar:"داسيا", cat:"suv", models:["Logan","Logan 2004-2012","Duster","Stepway"]},
-    {name:"Kaiyi", ar:"كايي", cat:"suv", models:["X3 Pro"]},
-    {name:"Jetta", ar:"جيتا", cat:"suv", models:["VS5"]},
-    {name:"Jetour", ar:"جيتور", cat:"suv", models:["X70 5 places","X70 7 places","X70 Plus 5 places","X70 Plus 7 places","T2"]},
-    {name:"Hyundai", ar:"هيونداي", cat:"suv", models:["i10","i20","Accent GLS (ancien)","Accent RB (nouveau)","Accent CRDI","Creta 2025","Tucson 2015-2020","Tucson 2021-2026","H100"]},
-    {name:"MG", ar:"إم جي", cat:"sedan", models:["MG5"]},
-    {name:"Mercedes-Benz", ar:"مرسيدس بنز", cat:"suv", models:["C220","GLE"]},
-    {name:"Livan", ar:"ليفان", cat:"suv", models:["X3 Pro"]},
-    {name:"Kia", ar:"كيا", cat:"suv", models:["Picanto","KX1","Seltos","Sportage"]},
-    {name:"Roewe", ar:"رويوي", cat:"sedan", models:["i5"]},
-    {name:"Renault", ar:"رينو", cat:"sedan", models:["Clio 4","Clio 5","Clio Campus","Symbol","Master"]},
-    {name:"Peugeot", ar:"بيجو", cat:"suv", models:["207","208 ancien","208 nouveau","308 ancien","308 GT (nouveau)","406","2008","3008","Partner B9","Partner TP","Rifter"]},
-    {name:"Opel", ar:"أوبل", cat:"suv", models:["Mokka"]},
-    {name:"Volkswagen", ar:"فولكس فاجن", cat:"suv", models:["Golf 4","Golf 6","Golf 7","Golf 8","Golf 8 GTD","Polo 2009-2017","Polo 2018-2025","Passat","T-Roc","T-Cross","Tacqua","Taigo","Taos","Tharu","Tiguan 2012-2016","Tiguan 2017-2024","Tiguan 2025-2026","Caddy"]},
-    {name:"Toyota", ar:"تويوتا", cat:"util", models:["Corolla","Hilux 2014","Hilux Revo"]},
-    {name:"Škoda", ar:"سكودا", cat:"suv", models:["Fabia","Octavia","Kamiq 2018-2025"]},
-    {name:"Seat", ar:"سيات", cat:"suv", models:["Ibiza nouveau","Leon","Ateca"]}
+    {name:"Audi", ar:"أودي", cat:"suv", active:true, models:["A3","A6","S3","Q3 2013-2018","Q3 Nouveau","Q5 2009-2018","Q5 2023+"]},
+    {name:"Chery", ar:"شيري", cat:"suv", active:true, models:["Tiggo 2 Pro","Tiggo 4 Pro","Tiggo 7 Pro"]},
+    {name:"Chevrolet", ar:"شيفروليه", cat:"sedan", active:true, models:["Aveo"]},
+    {name:"Citroën", ar:"ستروين", cat:"util", active:true, models:["Berlingo","C3 Nouvelle"]},
+    {name:"Dacia", ar:"داسيا", cat:"suv", active:true, models:["Logan","Logan 2004-2012","Duster","Stepway"]},
+    {name:"Fiat", ar:"فيات", cat:"util", active:true, models:["500","500X","Tipo","Doblo","Doblo Panorama","Ducato","Scudo"]},
+    {name:"GAC", ar:"جاك", cat:"suv", active:true, models:["GS3"]},
+    {name:"Geely", ar:"جيلي", cat:"suv", active:true, models:["Coolray","GX3 Pro"]},
+    {name:"Hyundai", ar:"هيونداي", cat:"suv", active:true, models:["i10","i20","Accent GLS (ancien)","Accent RB (nouveau)","Accent CRDI","Creta 2025","Tucson 2015-2020","Tucson 2021-2026","H100"]},
+    {name:"Jetour", ar:"جيتور", cat:"suv", active:true, models:["X70 5 places","X70 7 places","X70 Plus 5 places","X70 Plus 7 places","T2"]},
+    {name:"Jetta", ar:"جيتا", cat:"suv", active:true, models:["VS5"]},
+    {name:"Kaiyi", ar:"كايي", cat:"suv", active:true, models:["X3 Pro"]},
+    {name:"Kia", ar:"كيا", cat:"suv", active:true, models:["Picanto","KX1","Seltos","Sportage"]},
+    {name:"Livan", ar:"ليفان", cat:"suv", active:true, models:["X3 Pro"]},
+    {name:"Mercedes-Benz", ar:"مرسيدس بنز", cat:"suv", active:true, models:["C220","GLE"]},
+    {name:"MG", ar:"إم جي", cat:"sedan", active:true, models:["MG5"]},
+    {name:"Opel", ar:"أوبل", cat:"suv", active:true, models:["Mokka"]},
+    {name:"Peugeot", ar:"بيجو", cat:"suv", active:true, models:["207","208 ancien","208 nouveau","308 ancien","308 GT (nouveau)","406","2008","3008","Partner B9","Partner TP","Rifter"]},
+    {name:"Renault", ar:"رينو", cat:"sedan", active:true, models:["Clio 4","Clio 5","Clio Campus","Symbol","Master"]},
+    {name:"Roewe", ar:"رويوي", cat:"sedan", active:true, models:["i5"]},
+    {name:"Seat", ar:"سيات", cat:"suv", active:true, models:["Ibiza nouveau","Leon","Ateca"]},
+    {name:"Škoda", ar:"سكودا", cat:"suv", active:true, models:["Fabia","Octavia","Kamiq 2018-2025"]},
+    {name:"Toyota", ar:"تويوتا", cat:"util", active:true, models:["Corolla","Hilux 2014","Hilux Revo"]},
+    {name:"Volkswagen", ar:"فولكس فاجن", cat:"suv", active:true, models:["Golf 4","Golf 6","Golf 7","Golf 8","Golf 8 GTD","Polo 2009-2017","Polo 2018-2025","Passat","T-Roc","T-Cross","Tacqua","Taigo","Taos","Tharu","Tiguan 2012-2016","Tiguan 2017-2024","Tiguan 2025-2026","Caddy"]}
   ];
 
   const COMMUNES = {
@@ -285,7 +301,33 @@
   function saveJson(key, val) {
     try {
       localStorage.setItem(key, JSON.stringify(val));
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function compressImageFile(file, maxW = 900, quality = 0.8) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(String(reader.result));
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   const fmt = n => Number(n || 0).toLocaleString('en-US').replace(/,/g,' ');
@@ -398,7 +440,7 @@
     }
 
     return e('span', {
-      className: 'text-white font-tajawal font-black text-lg tracking-wide num-ltr italic'
+      className: 'text-white font-tajawal font-black text-base tracking-wide num-ltr italic'
     }, name);
   }
 
@@ -451,7 +493,7 @@
       tag: p.title,
       price: p.price,
       oldPrice: p.old,
-      img: p.img || FALLBACK_IMG
+      img: p.img || makePlaceholderSvg(p.slideLabel || p.title, p.title)
     })), [settings.packages]);
 
     const total = slides.length;
@@ -586,8 +628,11 @@
               src: slide.img,
               alt: slide.label,
               draggable: false,
-              className: 'w-full max-h-[470px] object-contain pointer-events-none',
-              onError: ev => { if (ev.target.src !== FALLBACK_IMG) ev.target.src = FALLBACK_IMG; }
+              className: 'w-full max-h-[470px] object-contain pointer-events-none rounded-2xl',
+              onError: ev => {
+                const fb = makePlaceholderSvg(slide.label, slide.tag);
+                if (ev.target.src !== fb) ev.target.src = fb;
+              }
             })
           ))
         ),
@@ -657,6 +702,7 @@
     const packages = settings.packages;
     const coupons = settings.coupons;
     const wilayas = settings.wilayas;
+    const activeBrands = useMemo(() => brands.filter(b => b.active !== false), [brands]);
 
     const [brand, setBrand] = useState(null);
     const [model, setModel] = useState('');
@@ -675,7 +721,7 @@
     const [discount, setDiscount] = useState(0);
     const [errMsg, setErrMsg] = useState('');
 
-    const selectedBrandObj = useMemo(() => brands.find(b => b.name === brand) || null, [brands, brand]);
+    const selectedBrandObj = useMemo(() => activeBrands.find(b => b.name === brand) || null, [activeBrands, brand]);
     const selectedPkg = useMemo(() => packages.find(p => p.id === pkgId) || packages[0], [packages, pkgId]);
     const minPrice = useMemo(() => Math.min(...packages.map(p => Number(p.price) || 0)), [packages]);
 
@@ -685,10 +731,10 @@
           onTrackAbandoned({
             phone,
             name: name.trim(),
-            brand: brand || 'غير محدد',
-            model: model || 'غير محدد',
+            brand: brand || '',
+            model: model || '',
             pkgTitle: selectedPkg.title,
-            wilaya: wilaya || 'غير محددة',
+            wilaya: wilaya || '',
             total: selectedPkg.price * qty + (wilaya && wilayas[wilaya] ? wilayas[wilaya] : 0)
           });
         }, 700);
@@ -698,12 +744,12 @@
 
     const filteredBrands = useMemo(() => {
       const q = search.trim().toLowerCase();
-      return brands.filter(b => {
+      return activeBrands.filter(b => {
         if (cat !== 'all' && b.cat !== cat) return false;
         if (!q) return true;
         return b.name.toLowerCase().includes(q) || b.ar.includes(q) || b.models.some(m => m.toLowerCase().includes(q));
       });
-    }, [brands, search, cat]);
+    }, [activeBrands, search, cat]);
 
     const handleCoupon = () => {
       const code = couponCode.trim().toUpperCase();
@@ -725,10 +771,15 @@
 
     const handleConfirm = () => {
       setErrMsg('');
+      const cleanP = phone.replace(/\s+/g, '');
+      if ((settings.blockedPhones || []).includes(cleanP)) {
+        setErrMsg('تعذر إرسال الطلب من هذا الرقم');
+        return;
+      }
       if (!brand) { setErrMsg('الرجاء اختيار ماركة السيارة أولاً'); return; }
       if (!model) { setErrMsg('الرجاء اختيار موديل السيارة'); return; }
       if (!name.trim()) { setErrMsg('الرجاء إدخال الاسم الكامل'); return; }
-      if (!phone || phone.length < 9) { setErrMsg('الرجاء إدخال رقم هاتف صحيح'); return; }
+      if (!cleanP || cleanP.length < 9) { setErrMsg('الرجاء إدخال رقم هاتف صحيح'); return; }
       if (!wilaya) { setErrMsg('الرجاء اختيار الولاية'); return; }
       if (wilayas[wilaya] === null) { setErrMsg('التوصيل غير متوفر حالياً لهذه الولاية'); return; }
       if (!commune) { setErrMsg('الرجاء اختيار البلدية'); return; }
@@ -740,7 +791,7 @@
         pkgPrice: selectedPkg.price,
         qty,
         name: name.trim(),
-        phone,
+        phone: cleanP,
         wilaya,
         commune,
         delType,
@@ -1062,7 +1113,7 @@
       : cleanPhone;
 
     const copyOrderInfo = () => {
-      const txt = `${order.code}\n${order.name}\n${formattedPhone}\n${order.wilaya} • ${order.commune} • ${order.delType === 'home' ? 'للمنزل' : 'للمكتب'}\n${order.brand} ${order.model} • ${order.pkgTitle} x ${order.qty}\nالمجموع: ${fmt(order.total)} د.ج`;
+      const txt = `${order.code}\n${order.name}\n${formattedPhone}\n${order.wilaya} • ${order.commune} • ${order.delType === 'home' ? 'للمنزل' : 'للمكتب'}\n${order.brand} ${order.model} • ${order.pkgTitle} × ${order.qty}\nالمجموع: ${fmt(order.total)} د.ج`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(txt).catch(() => {});
       }
@@ -1104,9 +1155,10 @@
       order.status === 'مؤكد' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' :
       order.status === 'لم يرد' ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' :
       order.status === 'تم الشحن' ? 'bg-purple-500/20 text-purple-300 border-purple-400/40' :
+      order.status === 'مرتجع' ? 'bg-orange-500/20 text-orange-300 border-orange-400/40' :
       'bg-rose-500/20 text-rose-300 border-rose-400/40';
 
-    return e('div', { className: 'fixed inset-0 z-50 bg-black/92 backdrop-blur-md overflow-y-auto p-3 sm:p-5 fade-in' },
+    return e('div', { className: 'fixed inset-0 z-[70] bg-black/95 overflow-y-auto p-3 sm:p-5 fade-in' },
       e('div', { className: 'max-w-md mx-auto carbon-card border border-clborder2 rounded-3xl p-4 space-y-4 shadow-2xl' },
         e('div', { className: 'flex items-start justify-between gap-2' },
           e('div', { className: 'space-y-1' },
@@ -1172,7 +1224,7 @@
             onChange: ev => changeStatus(ev.target.value),
             className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-sm font-bold outline-none focus:border-crimson italic'
           },
-            ['جديد', 'لم يرد', 'مؤكد', 'تم الشحن', 'ملغى'].map(s => e('option', { key: s, value: s }, s))
+            ['جديد', 'لم يرد', 'مؤكد', 'تم الشحن', 'تم التوصيل', 'مرتجع', 'ملغى'].map(s => e('option', { key: s, value: s }, s))
           )
         ),
 
@@ -1221,23 +1273,46 @@
     );
   }
 
-  function AdminPanel({
+  function AdminDashboard({
     open, onClose, orders, abandoned, settings, brands,
-    onUpdateOrder, onDeleteOrder, onConvertAbandoned,
+    onUpdateOrder, onDeleteOrder, onConvertAbandoned, onDeleteAbandoned,
     onSaveSettings, onSaveBrands
   }) {
     const [authed, setAuthed] = useState(false);
     const [passInput, setPassInput] = useState('');
     const [passErr, setPassErr] = useState('');
-    const [tab, setTab] = useState('orders');
-    const [statusFilter, setStatusFilter] = useState('الكل');
+
+    // Bottom tabs: home, orders, abandoned, catalog, media, delivery, coupons, blocked, settings, backup
+    const [activeSection, setActiveSection] = useState('home');
+    const [moreDrawerOpen, setMoreDrawerOpen] = useState(false);
+
+    // Home filters
+    const [homeRange, setHomeRange] = useState('7d');
+
+    // Orders filters
+    const [orderStatusFilter, setOrderStatusFilter] = useState('الكل');
+    const [orderSearch, setOrderSearch] = useState('');
+    const [orderWilayaFilter, setOrderWilayaFilter] = useState('');
+    const [orderRange, setOrderRange] = useState('الكل');
     const [selectedOrderId, setSelectedOrderId] = useState(null);
+
+    // Abandoned filters
+    const [abFilter, setAbFilter] = useState('مفتوحة');
+    const [abSearch, setAbSearch] = useState('');
+
+    // Catalog states
+    const [bulkPricesOpen, setBulkPricesOpen] = useState(false);
+    const [brandSearchAdmin, setBrandSearchAdmin] = useState('');
+    const [newBrandName, setNewBrandName] = useState('');
+    const [expandedBrandName, setExpandedBrandName] = useState(null);
+    const [newModelInput, setNewModelInput] = useState('');
+
+    // Settings / Coupons / Blocked states
     const [draftSettings, setDraftSettings] = useState(settings);
     const [newCouponCode, setNewCouponCode] = useState('');
     const [newCouponPct, setNewCouponPct] = useState('15');
-    const [selectedBrandEdit, setSelectedBrandEdit] = useState(brands[0]?.name || '');
-    const [newModelName, setNewModelName] = useState('');
-    const [savedNote, setSavedNote] = useState('');
+    const [newBlockedPhone, setNewBlockedPhone] = useState('');
+    const [savedToast, setSavedToast] = useState('');
 
     useEffect(() => {
       setDraftSettings(settings);
@@ -1245,9 +1320,9 @@
 
     if (!open) return null;
 
-    const notifySaved = (msg) => {
-      setSavedNote(msg);
-      setTimeout(() => setSavedNote(''), 2500);
+    const showToast = (msg) => {
+      setSavedToast(msg);
+      setTimeout(() => setSavedToast(''), 2500);
     };
 
     const handleLogin = (ev) => {
@@ -1260,19 +1335,104 @@
       }
     };
 
-    const totalRevenue = orders
-      .filter(o => o.status !== 'ملغى')
-      .reduce((acc, o) => acc + (Number(o.total) || 0), 0);
+    // Computed stats
+    const nowTs = Date.now();
+    const filterByDays = (ts, range) => {
+      if (!ts || range === 'الكل') return true;
+      const diff = nowTs - ts;
+      if (range === 'today' || range === 'اليوم') return diff <= 24 * 3600 * 1000;
+      if (range === '7d' || range === '7 أيام') return diff <= 7 * 24 * 3600 * 1000;
+      if (range === '30d' || range === '30 يوم') return diff <= 30 * 24 * 3600 * 1000;
+      return true;
+    };
 
-    const confirmedCount = orders.filter(o => o.status === 'مؤكد' || o.status === 'تم الشحن').length;
-    const confirmRate = orders.length ? Math.round((confirmedCount / orders.length) * 100) : 0;
-    const filteredOrders = orders.filter(o => statusFilter === 'الكل' ? true : o.status === statusFilter);
-    const activeDetailOrder = orders.find(o => o.id === selectedOrderId) || null;
+    const homeOrders = orders.filter(o => filterByDays(o.ts, homeRange));
+    const newWaitingCount = orders.filter(o => o.status === 'جديد').length;
+    const cancelledCount = homeOrders.filter(o => o.status === 'ملغى').length;
+    const confirmedCount = homeOrders.filter(o => ['مؤكد', 'تم الشحن', 'تم التوصيل'].includes(o.status)).length;
+    const shippedCount = homeOrders.filter(o => ['تم الشحن', 'تم التوصيل'].includes(o.status)).length;
+    const deliveredCount = homeOrders.filter(o => o.status === 'تم التوصيل').length;
+    const returnedCount = homeOrders.filter(o => o.status === 'مرتجع').length;
+    const validOrders = homeOrders.filter(o => o.status !== 'ملغى');
+
+    const confirmPct = homeOrders.length ? ((confirmedCount / homeOrders.length) * 100).toFixed(1) : '0';
+    const deliveryPct = shippedCount ? ((deliveredCount / shippedCount) * 100).toFixed(0) : '0';
+    const returnPct = shippedCount ? ((returnedCount / shippedCount) * 100).toFixed(0) : '—';
+    const deliveredRev = homeOrders.filter(o => o.status === 'تم التوصيل').reduce((s, o) => s + (Number(o.total) || 0), 0);
+    const avgOrderVal = validOrders.length
+      ? Math.round(validOrders.reduce((s, o) => s + (Number(o.total) || 0), 0) / validOrders.length)
+      : 0;
+    const upsellCount = validOrders.filter(o => (o.pkgTitle || '').includes('أمام')).length;
+    const upsellPct = validOrders.length ? ((upsellCount / validOrders.length) * 100).toFixed(1) : '0';
+
+    // Top wilayas & models
+    const wilayaStats = useMemo(() => {
+      const map = {};
+      homeOrders.forEach(o => {
+        if (!o.wilaya) return;
+        map[o.wilaya] = (map[o.wilaya] || 0) + 1;
+      });
+      return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    }, [homeOrders]);
+
+    const modelStats = useMemo(() => {
+      const map = {};
+      homeOrders.forEach(o => {
+        const key = `${o.brand || ''} ${o.model || ''}`.trim();
+        if (!key) return;
+        map[key] = (map[key] || 0) + 1;
+      });
+      return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    }, [homeOrders]);
+
+    // Last 14 days bar points
+    const dailyBars = useMemo(() => {
+      const days = [];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(nowTs - i * 24 * 3600 * 1000);
+        const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const start = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const end = start + 24 * 3600 * 1000;
+        const count = orders.filter(o => o.ts >= start && o.ts < end).length;
+        days.push({ label, count });
+      }
+      return days;
+    }, [orders, nowTs]);
+
+    const maxBarCount = Math.max(1, ...dailyBars.map(b => b.count));
+
+    // Filtered orders list
+    const filteredOrders = orders.filter(o => {
+      if (orderStatusFilter !== 'الكل' && o.status !== orderStatusFilter) return false;
+      if (orderWilayaFilter && o.wilaya !== orderWilayaFilter) return false;
+      if (!filterByDays(o.ts, orderRange)) return false;
+      if (orderSearch.trim()) {
+        const q = orderSearch.trim().toLowerCase();
+        const hay = `${o.code} ${o.name} ${o.phone} ${o.brand} ${o.model}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    // Filtered abandoned list
+    const openAbCount = abandoned.filter(a => !a.converted).length;
+    const convAbCount = abandoned.filter(a => a.converted).length;
+    const filteredAbandoned = abandoned.filter(a => {
+      if (abFilter === 'مفتوحة' && a.converted) return false;
+      if (abFilter === 'تم تحويلها' && !a.converted) return false;
+      if (abSearch.trim()) {
+        const q = abSearch.trim().toLowerCase();
+        const hay = `${a.phone} ${a.name} ${a.brand} ${a.model}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
     const exportOrdersCsv = () => {
-      const headers = ["رقم الطلب", "التاريخ", "الاسم", "الهاتف", "الولاية", "البلدية", "السيارة", "الباقة", "الكمية", "المجموع", "الحالة"];
-      const rows = orders.map(o => [
+      const headers = ["رقم الطلب", "التاريخ", "الاسم", "الهاتف", "الولاية", "البلدية", "التوصيل", "السيارة", "الباقة", "الكمية", "المجموع", "الحالة"];
+      const rows = filteredOrders.map(o => [
         o.code, o.date, o.name, o.phone, o.wilaya, o.commune,
+        o.delType === 'home' ? 'منزل' : 'مكتب',
         `${o.brand} ${o.model}`, o.pkgTitle, o.qty, o.total, o.status
       ]);
       const csv = "\uFEFF" + [headers, ...rows].map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -1285,25 +1445,26 @@
       URL.revokeObjectURL(url);
     };
 
-    const handleImageUpload = (pkgIdx, file) => {
+    const handleUploadPkgImage = async (idx, file) => {
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const nextPkgs = draftSettings.packages.map((p, i) => i === pkgIdx ? { ...p, img: String(reader.result) } : p);
-        const updated = { ...draftSettings, packages: nextPkgs };
-        setDraftSettings(updated);
-        onSaveSettings(updated);
-        notifySaved('تم تحديث الصورة وحفظها بنجاح');
-      };
-      reader.readAsDataURL(file);
+      const dataUrl = await compressImageFile(file, 960, 0.82);
+      const nextPkgs = draftSettings.packages.map((p, i) => i === idx ? { ...p, img: dataUrl } : p);
+      const updated = { ...draftSettings, packages: nextPkgs };
+      setDraftSettings(updated);
+      const ok = saveJson(STORAGE_KEYS.settings, updated);
+      onSaveSettings(updated);
+      showToast(ok ? 'تم رفع الصورة وحفظها بنجاح' : 'الصورة كبيرة جداً، جرب صورة أصغر');
     };
 
-    const updateDraftPkg = (idx, field, val) => {
-      const nextPkgs = draftSettings.packages.map((p, i) => i === idx ? { ...p, [field]: val } : p);
-      setDraftSettings({ ...draftSettings, packages: nextPkgs });
+    const clearPkgImage = (idx) => {
+      const nextPkgs = draftSettings.packages.map((p, i) => i === idx ? { ...p, img: '' } : p);
+      const updated = { ...draftSettings, packages: nextPkgs };
+      setDraftSettings(updated);
+      onSaveSettings(updated);
+      showToast('تم حذف الصورة');
     };
 
-    const saveAllAppearanceAndPrices = () => {
+    const saveDraftSettings = () => {
       const cleanPkgs = draftSettings.packages.map(p => ({
         ...p,
         price: Math.max(0, Number(p.price) || 0),
@@ -1311,422 +1472,943 @@
       }));
       const next = { ...draftSettings, packages: cleanPkgs };
       onSaveSettings(next);
-      notifySaved('تم حفظ الصور والأسعار وإعدادات الموقع');
+      showToast('تم الحفظ بنجاح');
     };
 
-    const addCoupon = () => {
-      const code = newCouponCode.trim().toUpperCase();
-      const pct = Math.max(1, Math.min(80, Number(newCouponPct) || 0));
-      if (!code) return;
-      const nextCoupons = [...draftSettings.coupons.filter(c => c.code.toUpperCase() !== code), { code, pct }];
-      const next = { ...draftSettings, coupons: nextCoupons };
-      setDraftSettings(next);
-      onSaveSettings(next);
-      setNewCouponCode('');
-      notifySaved('تمت إضافة كود التخفيض');
-    };
+    const activeDetailOrder = orders.find(o => o.id === selectedOrderId) || null;
 
-    const removeCoupon = (code) => {
-      const next = { ...draftSettings, coupons: draftSettings.coupons.filter(c => c.code !== code) };
-      setDraftSettings(next);
-      onSaveSettings(next);
-    };
-
-    const addModelToBrand = () => {
-      const m = newModelName.trim();
-      if (!m || !selectedBrandEdit) return;
-      const nextBrands = brands.map(b => {
-        if (b.name !== selectedBrandEdit) return b;
-        if (b.models.includes(m)) return b;
-        return { ...b, models: [...b.models, m] };
-      });
-      onSaveBrands(nextBrands);
-      setNewModelName('');
-      notifySaved(`تمت إضافة ${m} إلى ${selectedBrandEdit}`);
-    };
-
-    const removeModelFromBrand = (brandName, modelName) => {
-      const nextBrands = brands.map(b => b.name === brandName ? { ...b, models: b.models.filter(m => m !== modelName) } : b);
-      onSaveBrands(nextBrands);
-    };
-
-    const updateWilayaPrice = (wKey, rawVal) => {
-      const val = rawVal === '' ? null : Math.max(0, Number(rawVal) || 0);
-      const next = { ...draftSettings, wilayas: { ...draftSettings.wilayas, [wKey]: val } };
-      setDraftSettings(next);
-    };
-
-    return e('div', { className: 'fixed inset-0 z-50 bg-black/92 backdrop-blur-sm overflow-y-auto p-3 sm:p-5 fade-in' },
-      e('div', { className: 'max-w-2xl mx-auto carbon-card border border-crimson/50 rounded-3xl p-4 sm:p-5 space-y-4 glow-crimson' },
-        e('div', { className: 'flex items-center justify-between gap-2 border-b border-clborder pb-3' },
-          e('div', null,
-            e('div', { className: 'font-tajawal font-black text-white text-base sm:text-lg italic num-ltr' },
-              settings.brandEn, ' • /adm'
+    if (!authed) {
+      return e('div', { className: 'fixed inset-0 z-50 bg-clbg flex items-center justify-center p-4 fade-in' },
+        e('form', {
+          onSubmit: handleLogin,
+          className: 'w-full max-w-sm carbon-card border border-crimson/50 rounded-3xl p-6 space-y-4 glow-crimson'
+        },
+          e('div', { className: 'flex items-center justify-between' },
+            e('div', { className: 'font-tajawal font-black text-white text-lg num-ltr italic' },
+              'primecabin ', e('span', { className: 'text-crimson' }, 'dz'), ' • ADM'
             ),
-            e('div', { className: 'text-[11px] text-clmuted italic' }, 'لوحة التحكم الكاملة: الطلبات، الصور، الأسعار، والولايات')
+            e('button', {
+              type: 'button',
+              onClick: onClose,
+              className: 'px-3 py-1 rounded-xl bg-clbg2 border border-clborder2 text-xs text-clmuted font-bold'
+            }, 'رجوع للمتجر')
           ),
-          e('button', {
-            type: 'button',
-            onClick: onClose,
-            className: 'px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
-          }, 'إغلاق')
-        ),
-
-        !authed ? e('form', { onSubmit: handleLogin, className: 'space-y-3 py-4 max-w-sm mx-auto' },
-          e('div', { className: 'text-center space-y-1' },
-            e('div', { className: 'text-white font-black text-sm italic' }, 'تسجيل الدخول للوحة الإدارة'),
-            e('div', { className: 'text-clmuted text-[11px] italic' }, 'أدخل كلمة السر للتحكم في الموقع')
-          ),
+          e('div', { className: 'text-clmuted text-xs italic' }, 'أدخل كلمة السر للدخول إلى لوحة الإدارة'),
           e('input', {
             type: 'password',
             value: passInput,
             onChange: ev => setPassInput(ev.target.value),
             placeholder: 'كلمة السر',
-            className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder text-white text-sm outline-none focus:border-crimson'
+            className: 'w-full px-4 py-3 rounded-xl bg-clbg2 border border-clborder2 text-white text-sm outline-none focus:border-crimson'
           }),
           passErr && e('div', { className: 'text-crimson text-xs font-bold text-center italic' }, passErr),
           e('button', {
             type: 'submit',
-            className: 'w-full py-3 rounded-xl cta-fire-red text-white font-black text-sm italic'
-          }, 'دخول')
-        ) : e(React.Fragment, null,
-          e('div', { className: 'grid grid-cols-3 gap-2 text-center' },
-            e('div', { className: 'bg-clbg2 border border-clborder rounded-2xl p-2.5' },
-              e('div', { className: 'text-[10px] text-clmuted font-bold italic' }, 'الطلبات'),
-              e('div', { className: 'text-white font-black text-base num-ltr italic mt-0.5' }, orders.length)
-            ),
-            e('div', { className: 'bg-clbg2 border border-clborder rounded-2xl p-2.5' },
-              e('div', { className: 'text-[10px] text-clmuted font-bold italic' }, 'نسبة التأكيد'),
-              e('div', { className: 'text-gold font-black text-base num-ltr italic mt-0.5' }, `${confirmRate}%`)
-            ),
-            e('div', { className: 'bg-clbg2 border border-clborder rounded-2xl p-2.5' },
-              e('div', { className: 'text-[10px] text-clmuted font-bold italic' }, 'المتداخيل'),
-              e('div', { className: 'text-crimson font-black text-xs sm:text-sm num-ltr italic mt-1' }, `${fmt(totalRevenue)} د.ج`)
+            className: 'w-full py-3.5 rounded-xl cta-fire-red text-white font-black text-sm italic'
+          }, 'دخول لوحة التحكم')
+        )
+      );
+    }
+
+    const MORE_MENU_ITEMS = [
+      { id: 'home', icon: '⊞', label: 'الرئيسية' },
+      { id: 'orders', icon: '📦', label: 'الطلبات' },
+      { id: 'abandoned', icon: '👤', label: 'الطلبات المتروكة' },
+      { id: 'catalog', icon: '🚗', label: 'الكتالوج والأسعار' },
+      { id: 'media', icon: '🖼️', label: 'الصور والباقات' },
+      { id: 'delivery', icon: '🚚', label: 'أسعار التوصيل' },
+      { id: 'coupons', icon: '🎟️', label: 'الكوبونات' },
+      { id: 'blocked', icon: '🚫', label: 'الأرقام المحظورة' },
+      { id: 'settings', icon: '⚙️', label: 'الإعدادات' },
+      { id: 'backup', icon: '💾', label: 'النسخ الاحتياطي' }
+    ];
+
+    return e('div', { className: 'fixed inset-0 z-50 bg-clbg text-cltext overflow-y-auto pb-24 fade-in' },
+      savedToast && e('div', {
+        className: 'fixed top-3 left-1/2 -translate-x-1/2 z-[80] px-4 py-2 rounded-full bg-emerald-500 text-black font-black text-xs shadow-lg italic'
+      }, savedToast),
+
+      e('div', { className: 'max-w-2xl mx-auto px-3.5 pt-4 space-y-4' },
+
+        // ================= 1. HOME =================
+        activeSection === 'home' && e(React.Fragment, null,
+          e('div', { className: 'flex items-center justify-between gap-2' },
+            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الرئيسية'),
+            e('div', { className: 'flex items-center gap-1.5' },
+              [
+                { k: 'today', l: 'اليوم' },
+                { k: '7d', l: '7 أيام' },
+                { k: '30d', l: '30 يوم' }
+              ].map(t => e('button', {
+                key: t.k,
+                type: 'button',
+                onClick: () => setHomeRange(t.k),
+                className: `px-3 py-1 rounded-full text-xs font-black italic transition ${
+                  homeRange === t.k ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
+                }`
+              }, t.l))
             )
+          ),
+
+          newWaitingCount > 0 && e('button', {
+            type: 'button',
+            onClick: () => { setOrderStatusFilter('جديد'); setActiveSection('orders'); },
+            className: 'w-full rounded-2xl border border-crimson/60 bg-crimson/10 px-4 py-3 flex items-center justify-between text-right'
+          },
+            e('span', { className: 'text-white font-black text-xs sm:text-sm italic' },
+              `🔔 ${newWaitingCount} طلب جديد ينتظر الاتصال لتأكيده`
+            ),
+            e('span', { className: 'text-crimson font-black text-sm' }, '←')
+          ),
+
+          e('div', { className: 'grid grid-cols-2 gap-2.5' },
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'الطلبات'),
+              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, homeOrders.length),
+              e('div', { className: 'text-clmuted text-[11px] italic' }, `${cancelledCount} ملغى`)
+            ),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'نسبة التأكيد'),
+              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, `${confirmPct}%`),
+              e('div', { className: 'text-clmuted text-[11px] italic' }, `${confirmedCount} مؤكد أو شحن`)
+            ),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'نسبة التوصيل'),
+              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, `${deliveryPct}%`),
+              e('div', { className: 'text-clmuted text-[11px] italic' }, 'من الطلبات المشحونة')
+            ),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'نسبة الإرجاع'),
+              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, returnPct),
+              e('div', { className: 'text-clmuted text-[11px] italic' }, `${returnedCount} مرتجع`)
+            ),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'المداخيل'),
+              e('div', { className: 'text-white font-tajawal font-black text-xl num-ltr italic' }, `${fmt(deliveredRev)} د.ج`),
+              e('div', { className: 'text-clmuted text-[11px] italic' }, `من ${deliveredCount} طلب مسلم فقط`)
+            ),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'متوسط الطلب'),
+              e('div', { className: 'text-white font-tajawal font-black text-xl num-ltr italic' }, `${fmt(avgOrderVal)} د.ج`),
+              e('div', { className: 'text-clmuted text-[11px] italic' }, 'بدون الملغاة')
+            ),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'في الانتظار'),
+              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, newWaitingCount),
+              e('div', { className: 'text-clmuted text-[11px] italic' }, 'طلبات جديدة لم يتصل بها')
+            ),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'قبول العرض الإضافي'),
+              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, `${upsellPct}%`),
+              e('div', { className: 'text-clmuted text-[11px] italic' }, 'من طلبات أمام + خلف')
+            )
+          ),
+
+          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+            e('div', { className: 'flex items-center justify-between' },
+              e('span', { className: 'text-white font-black text-sm italic' }, 'الطلبات يومياً'),
+              e('span', { className: 'text-clmuted text-xs italic' }, 'آخر 14 يوم')
+            ),
+            e('div', { className: 'h-32 flex items-end gap-1.5 pt-4 px-1 border-b border-clborder' },
+              dailyBars.map((b, i) => {
+                const hPct = b.count === 0 ? 4 : Math.max(14, Math.round((b.count / maxBarCount) * 100));
+                return e('div', { key: i, className: 'flex-1 h-full flex flex-col justify-end items-center' },
+                  e('div', {
+                    title: `${b.label}: ${b.count}`,
+                    style: { height: `${hPct}%` },
+                    className: `w-full max-w-[14px] rounded-t-md transition-all ${b.count > 0 ? 'bg-crimson' : 'bg-clborder'}`
+                  })
+                );
+              })
+            ),
+            e('div', { className: 'flex justify-between text-[10px] text-clmuted num-ltr italic' },
+              e('span', null, dailyBars[dailyBars.length - 1]?.label),
+              e('span', null, dailyBars[6]?.label),
+              e('span', null, dailyBars[0]?.label)
+            )
+          ),
+
+          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+            e('div', { className: 'text-white font-black text-sm italic' }, 'أكثر الولايات طلباً'),
+            wilayaStats.length === 0
+              ? e('div', { className: 'text-clmuted text-xs italic' }, 'لا توجد بيانات كافية بعد')
+              : wilayaStats.map(([w, cnt]) => {
+                const pct = Math.round((cnt / (wilayaStats[0][1] || 1)) * 100);
+                return e('div', { key: w, className: 'space-y-1' },
+                  e('div', { className: 'flex items-center justify-between text-xs font-bold' },
+                    e('span', { className: 'text-white italic' }, w),
+                    e('span', { className: 'text-clmuted num-ltr' }, cnt)
+                  ),
+                  e('div', { className: 'w-full h-1.5 rounded-full bg-clbg2 overflow-hidden' },
+                    e('div', { style: { width: `${pct}%` }, className: 'h-full bg-crimson rounded-full' })
+                  )
+                );
+              })
+          ),
+
+          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+            e('div', { className: 'text-white font-black text-sm italic' }, 'أكثر الموديلات طلباً'),
+            modelStats.length === 0
+              ? e('div', { className: 'text-clmuted text-xs italic' }, 'لا توجد بيانات كافية بعد')
+              : modelStats.map(([m, cnt]) => {
+                const pct = Math.round((cnt / (modelStats[0][1] || 1)) * 100);
+                return e('div', { key: m, className: 'space-y-1' },
+                  e('div', { className: 'flex items-center justify-between text-xs font-bold' },
+                    e('span', { className: 'text-white num-ltr italic' }, m),
+                    e('span', { className: 'text-clmuted num-ltr' }, cnt)
+                  ),
+                  e('div', { className: 'w-full h-1.5 rounded-full bg-clbg2 overflow-hidden' },
+                    e('div', { style: { width: `${pct}%` }, className: 'h-full bg-crimson rounded-full' })
+                  )
+                );
+              })
+          )
+        ),
+
+        // ================= 2. ORDERS =================
+        activeSection === 'orders' && e(React.Fragment, null,
+          e('div', { className: 'flex items-center justify-between gap-2' },
+            e('div', { className: 'flex items-center gap-2' },
+              e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الطلبات'),
+              e('span', { className: 'text-clmuted text-xs font-bold italic' }, `${filteredOrders.length} طلب`)
+            ),
+            e('button', {
+              type: 'button',
+              onClick: exportOrdersCsv,
+              className: 'px-3 py-1.5 rounded-xl bg-clcard border border-clborder2 text-white text-xs font-bold italic'
+            }, '⬇ تصدير للشحن (Excel)')
           ),
 
           e('div', { className: 'flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5' },
             [
-              { id: 'orders', label: `الطلبات (${orders.length})` },
-              { id: 'abandoned', label: `المتروكة (${abandoned.length})` },
-              { id: 'media', label: 'الصور والأسعار' },
-              { id: 'catalog', label: 'الموديلات والتوصيل' },
-              { id: 'settings', label: 'الإعدادات' }
-            ].map(t => e('button', {
-              key: t.id,
+              { k: 'الكل', cnt: orders.length },
+              { k: 'جديد', cnt: orders.filter(o => o.status === 'جديد').length },
+              { k: 'لم يرد', cnt: orders.filter(o => o.status === 'لم يرد').length },
+              { k: 'مؤكد', cnt: orders.filter(o => o.status === 'مؤكد').length },
+              { k: 'تم الشحن', cnt: orders.filter(o => o.status === 'تم الشحن').length },
+              { k: 'تم التوصيل', cnt: orders.filter(o => o.status === 'تم التوصيل').length },
+              { k: 'ملغى', cnt: orders.filter(o => o.status === 'ملغى').length }
+            ].map(tab => e('button', {
+              key: tab.k,
               type: 'button',
-              onClick: () => setTab(t.id),
-              className: `px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap italic transition ${
-                tab === t.id ? 'cta-fire-red text-white' : 'bg-clbg2 border border-clborder text-clmuted'
+              onClick: () => setOrderStatusFilter(tab.k),
+              className: `px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap italic transition ${
+                orderStatusFilter === tab.k ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
               }`
-            }, t.label))
+            }, `${tab.k} ${tab.cnt}`))
           ),
 
-          savedNote && e('div', { className: 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold rounded-xl px-3 py-2 text-center italic' }, savedNote),
+          e('input', {
+            type: 'text',
+            value: orderSearch,
+            onChange: ev => setOrderSearch(ev.target.value),
+            placeholder: '🔍 ابحث: الهاتف، الاسم، PC-10001...',
+            className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
+          }),
 
-          tab === 'orders' && e('div', { className: 'space-y-3' },
-            e('div', { className: 'flex items-center justify-between gap-2 flex-wrap' },
-              e('div', { className: 'flex gap-1 flex-wrap' },
-                ['الكل', 'جديد', 'لم يرد', 'مؤكد', 'تم الشحن', 'ملغى'].map(st => e('button', {
-                  key: st,
-                  type: 'button',
-                  onClick: () => setStatusFilter(st),
-                  className: `px-2.5 py-1 rounded-lg text-[11px] font-bold italic ${
-                    statusFilter === st ? 'grad-gold text-black' : 'bg-clbg2 border border-clborder text-clmuted'
-                  }`
-                }, st))
-              ),
-              e('button', {
-                type: 'button',
-                onClick: exportOrdersCsv,
-                className: 'px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-gold text-xs font-bold italic'
-              }, 'تصدير Excel')
-            ),
-
-            filteredOrders.length === 0
-              ? e('div', { className: 'text-center text-clmuted text-xs py-6 italic' }, 'لا توجد طلبات في هذه الفئة حالياً')
-              : e('div', { className: 'space-y-2.5' },
-                filteredOrders.map(o => e('div', {
-                  key: o.id,
-                  onClick: () => setSelectedOrderId(o.id),
-                  className: 'bg-clbg2 border border-clborder hover:border-crimson rounded-2xl p-3.5 space-y-2 cursor-pointer transition'
-                },
-                  e('div', { className: 'flex items-center justify-between gap-2' },
-                    e('div', { className: 'flex items-center gap-2' },
-                      e('span', { className: 'px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-black italic' }, o.status),
-                      e('span', { className: 'text-gold font-black text-xs num-ltr italic' }, o.code)
-                    ),
-                    e('span', { className: 'text-clmuted text-[10px] num-ltr italic' }, o.date)
-                  ),
-                  e('div', { className: 'flex items-center justify-between gap-2' },
-                    e('span', { className: 'text-white font-black text-sm italic' }, o.name),
-                    e('span', { className: 'num-ltr text-gold font-black text-xs italic' }, o.phone)
-                  ),
-                  e('div', { className: 'text-clmuted text-xs italic' },
-                    `${o.brand} ${o.model} • ${o.pkgTitle} × ${o.qty} • ${o.wilaya}`
-                  ),
-                  e('div', { className: 'flex items-center justify-between pt-1.5 border-t border-clborder/60' },
-                    e('span', { className: 'text-crimson font-black text-sm' }, priceTag(o.total)),
-                    e('span', { className: 'text-[11px] text-gold font-bold italic' }, 'فتح التفاصيل وسجل المكالمات ←')
-                  )
-                ))
-              )
+          e('select', {
+            value: orderWilayaFilter,
+            onChange: ev => setOrderWilayaFilter(ev.target.value),
+            className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
+          },
+            e('option', { value: '' }, 'كل الولايات'),
+            Object.keys(settings.wilayas).map(w => e('option', { key: w, value: w }, w))
           ),
 
-          tab === 'abandoned' && e('div', { className: 'space-y-2.5' },
-            abandoned.length === 0
-              ? e('div', { className: 'text-center text-clmuted text-xs py-6 italic' }, 'لا توجد طلبات متروكة مسجلة حالياً')
-              : abandoned.map(ab => e('div', {
-                key: ab.phone,
-                className: 'bg-clbg2 border border-clborder rounded-2xl p-3.5 flex items-center justify-between gap-2'
+          e('div', { className: 'flex gap-1.5 overflow-x-auto hide-scrollbar' },
+            ['اليوم', '7 أيام', '30 يوم', 'الكل'].map(r => e('button', {
+              key: r,
+              type: 'button',
+              onClick: () => setOrderRange(r),
+              className: `px-3.5 py-1 rounded-full text-xs font-black italic ${
+                orderRange === r ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
+              }`
+            }, r))
+          ),
+
+          filteredOrders.length === 0
+            ? e('div', { className: 'carbon-card border border-clborder rounded-2xl p-8 text-center text-clmuted text-xs italic' }, 'لا توجد طلبات.')
+            : e('div', { className: 'space-y-2.5' },
+              filteredOrders.map(o => e('div', {
+                key: o.id,
+                onClick: () => setSelectedOrderId(o.id),
+                className: 'carbon-card border border-clborder hover:border-crimson rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer transition'
               },
-                e('div', { className: 'space-y-0.5' },
-                  e('div', { className: 'text-white font-black text-xs num-ltr italic' }, ab.phone, ab.name ? ` • ${ab.name}` : ''),
-                  e('div', { className: 'text-clmuted text-[11px] italic' }, `${ab.brand} ${ab.model} • ${ab.pkgTitle}`),
-                  e('div', { className: 'text-gold text-[10px] italic' }, `${ab.wilaya} • ${ab.date}`)
+                e('div', { className: 'flex-1 min-w-0 space-y-1.5' },
+                  e('div', { className: 'flex items-center gap-2' },
+                    e('span', { className: 'px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-black italic' }, o.status),
+                    e('span', { className: 'text-white font-black text-xs num-ltr italic' }, o.code)
+                  ),
+                  e('div', { className: 'text-white font-tajawal font-black text-sm truncate italic' }, o.name),
+                  e('div', { className: 'text-cltext text-xs font-bold truncate italic' }, `${o.brand} ${o.model} • ${o.pkgTitle}`),
+                  e('div', { className: 'text-clmuted text-[11px] truncate italic' }, `${o.wilaya} - ${o.commune} • ${o.date}`),
+                  e('div', { className: 'flex items-center gap-1.5 pt-1', onClick: ev => ev.stopPropagation() },
+                    e('button', {
+                      type: 'button',
+                      onClick: () => onUpdateOrder(o.id, { status: 'مؤكد' }),
+                      className: 'px-3 py-1 rounded-lg cta-fire-red text-white text-[11px] font-black italic'
+                    }, 'مؤكد'),
+                    e('button', {
+                      type: 'button',
+                      onClick: () => onUpdateOrder(o.id, { status: 'لم يرد' }),
+                      className: 'px-3 py-1 rounded-lg bg-clbg2 border border-clborder2 text-white text-[11px] font-bold italic'
+                    }, 'لم يرد'),
+                    e('button', {
+                      type: 'button',
+                      onClick: () => onUpdateOrder(o.id, { status: 'ملغى' }),
+                      className: 'px-3 py-1 rounded-lg bg-clbg2 border border-clborder2 text-clmuted text-[11px] font-bold italic'
+                    }, 'ملغى')
+                  )
                 ),
-                e('div', { className: 'flex flex-col gap-1.5' },
-                  e('button', {
-                    type: 'button',
-                    onClick: () => onConvertAbandoned(ab),
-                    className: 'px-3 py-1 rounded-lg cta-fire-red text-white text-[11px] font-black italic'
-                  }, 'تحويل لطلب'),
+                e('div', { className: 'flex flex-col items-end justify-between self-stretch flex-shrink-0', onClick: ev => ev.stopPropagation() },
+                  e('div', { className: 'text-white font-tajawal font-black text-sm num-ltr italic' }, fmt(o.total)),
                   e('a', {
-                    href: `https://wa.me/213${String(ab.phone || '').replace(/^0/, '')}`,
-                    target: '_blank',
-                    rel: 'noreferrer',
-                    className: 'px-3 py-1 rounded-lg bg-[#25D366] text-black text-[11px] font-black text-center italic'
-                  }, 'واتساب')
+                    href: `tel:${o.phone}`,
+                    className: 'w-9 h-9 rounded-xl bg-clbg2 border border-clborder2 flex items-center justify-center text-white text-sm'
+                  }, '📞')
                 )
               ))
+            )
+        ),
+
+        // ================= 3. ABANDONED =================
+        activeSection === 'abandoned' && e(React.Fragment, null,
+          e('div', { className: 'flex items-center justify-between' },
+            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الطلبات المتروكة'),
+            e('span', { className: 'text-clmuted text-xs font-bold num-ltr' }, abandoned.length)
+          ),
+          e('p', { className: 'text-clmuted text-xs leading-relaxed italic' },
+            'زبائن كتبوا رقم الهاتف ولم يكملوا الطلب. اتصل بهم أو أرسل رسالة ثم حولها إلى طلب.'
+          ),
+          e('div', { className: 'flex gap-1.5' },
+            [
+              { k: 'مفتوحة', l: `مفتوحة (${openAbCount})` },
+              { k: 'تم تحويلها', l: `تم تحويلها (${convAbCount})` },
+              { k: 'الكل', l: `الكل (${abandoned.length})` }
+            ].map(t => e('button', {
+              key: t.k,
+              type: 'button',
+              onClick: () => setAbFilter(t.k),
+              className: `px-3.5 py-1.5 rounded-full text-xs font-black italic ${
+                abFilter === t.k ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
+              }`
+            }, t.l))
+          ),
+          e('input', {
+            type: 'text',
+            value: abSearch,
+            onChange: ev => setAbSearch(ev.target.value),
+            placeholder: 'ابحث بالهاتف أو الاسم',
+            className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
+          }),
+          filteredAbandoned.length === 0
+            ? e('div', { className: 'carbon-card border border-clborder rounded-2xl p-8 text-center text-clmuted text-xs italic' }, 'لا توجد طلبات متروكة في هذه القائمة.')
+            : e('div', { className: 'space-y-2.5' },
+              filteredAbandoned.map(ab => e('div', {
+                key: ab.phone,
+                className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2'
+              },
+                e('div', { className: 'flex items-center justify-between gap-2' },
+                  e('div', { className: 'flex items-center gap-2' },
+                    e('span', { className: 'text-white font-black text-sm italic' }, ab.name || 'بدون اسم'),
+                    ab.converted && e('span', { className: 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black italic' }, 'تم التحويل')
+                  ),
+                  e('span', { className: 'text-clmuted text-[11px] num-ltr italic' }, ab.date)
+                ),
+                e('div', { className: 'text-white font-bold text-xs num-ltr italic' }, ab.phone),
+                e('div', { className: 'text-clmuted text-xs italic' },
+                  (ab.brand || ab.model)
+                    ? `${ab.brand} ${ab.model} • ${ab.pkgTitle}${ab.wilaya ? ` • ${ab.wilaya}` : ''}`
+                    : `لم يختر سيارة${ab.wilaya ? ` • ${ab.wilaya}` : ''}`
+                ),
+                e('div', { className: 'flex items-center justify-between gap-2 pt-1' },
+                  e('div', { className: 'flex items-center gap-1.5' },
+                    e('a', {
+                      href: `tel:${ab.phone}`,
+                      className: 'px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
+                    }, '📞 اتصال'),
+                    e('a', {
+                      href: `https://wa.me/213${String(ab.phone || '').replace(/^0/, '')}`,
+                      target: '_blank',
+                      rel: 'noreferrer',
+                      className: 'px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
+                    }, '💬 واتساب'),
+                    !ab.converted && e('button', {
+                      type: 'button',
+                      onClick: () => { onConvertAbandoned(ab); showToast('تم التحويل إلى طلب'); },
+                      className: 'px-3 py-1.5 rounded-xl cta-fire-red text-white text-xs font-black italic'
+                    }, 'تحويل إلى طلب')
+                  ),
+                  e('button', {
+                    type: 'button',
+                    onClick: () => onDeleteAbandoned(ab.phone),
+                    className: 'w-8 h-8 rounded-xl bg-clbg2 border border-clborder2 text-crimson font-black text-xs'
+                  }, '🗑️')
+                )
+              ))
+            )
+        ),
+
+        // ================= 4. CATALOG =================
+        activeSection === 'catalog' && e(React.Fragment, null,
+          e('div', { className: 'flex items-center justify-between' },
+            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الكتالوج'),
+            e('span', { className: 'text-clmuted text-xs font-bold italic' }, `${brands.length} ماركة`)
+          ),
+          e('p', { className: 'text-clmuted text-xs italic' }, 'كل تعديل يظهر في المتجر مباشرة بعد الحفظ'),
+
+          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-3' },
+            e('button', {
+              type: 'button',
+              onClick: () => setBulkPricesOpen(o => !o),
+              className: 'w-full flex items-center justify-between text-right'
+            },
+              e('div', null,
+                e('div', { className: 'text-white font-black text-sm italic' }, 'نفس السعر لكل السيارات'),
+                e('div', { className: 'text-clmuted text-[11px] italic' }, 'تغيير سعر نوع باقة في كل الموديلات مرة واحدة')
+              ),
+              e('span', { className: 'text-white font-black text-xs' }, bulkPricesOpen ? '▲' : '▼')
+            ),
+            bulkPricesOpen && e('div', { className: 'space-y-2.5 pt-2 border-t border-clborder' },
+              draftSettings.packages.map((p, idx) => e('div', { key: p.id, className: 'grid grid-cols-3 gap-2 items-center' },
+                e('span', { className: 'text-white text-xs font-bold italic' }, p.title),
+                e('input', {
+                  type: 'number',
+                  value: p.price,
+                  onChange: ev => {
+                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, price: ev.target.value } : item);
+                    setDraftSettings({ ...draftSettings, packages: next });
+                  },
+                  className: 'px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+                }),
+                e('input', {
+                  type: 'number',
+                  value: p.old,
+                  onChange: ev => {
+                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, old: ev.target.value } : item);
+                    setDraftSettings({ ...draftSettings, packages: next });
+                  },
+                  className: 'px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-clmuted text-xs num-ltr'
+                })
+              )),
+              e('button', {
+                type: 'button',
+                onClick: saveDraftSettings,
+                className: 'w-full py-2.5 rounded-xl cta-fire-red text-white font-black text-xs italic'
+              }, 'حفظ الأسعار')
+            )
           ),
 
-          tab === 'media' && e('div', { className: 'space-y-4' },
-            e('div', { className: 'text-white font-black text-xs italic' }, 'تغيير صور الباقات والأسعار (من معرض الهاتف أو رابط)'),
-            draftSettings.packages.map((p, idx) => e('div', {
-              key: p.id,
-              className: 'bg-clbg2 border border-clborder rounded-2xl p-3.5 space-y-2.5'
-            },
-              e('div', { className: 'flex items-center justify-between gap-3' },
-                e('img', {
-                  src: p.img || FALLBACK_IMG,
-                  alt: p.title,
-                  className: 'w-16 h-16 rounded-xl object-contain bg-clbg border border-clborder'
-                }),
-                e('div', { className: 'flex-1 space-y-1.5' },
-                  e('div', { className: 'text-gold font-black text-xs italic' }, p.slideLabel || p.title),
-                  e('label', { className: 'inline-block px-3 py-1.5 rounded-xl cta-fire-red text-white font-black text-[11px] cursor-pointer italic' },
-                    '📷 اختر صورة من الهاتف',
+          e('input', {
+            type: 'text',
+            value: brandSearchAdmin,
+            onChange: ev => setBrandSearchAdmin(ev.target.value),
+            placeholder: 'ابحث عن ماركة',
+            className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
+          }),
+
+          e('div', { className: 'flex gap-2' },
+            e('button', {
+              type: 'button',
+              onClick: () => {
+                const nm = newBrandName.trim();
+                if (!nm) return;
+                if (brands.some(b => b.name.toLowerCase() === nm.toLowerCase())) return;
+                onSaveBrands([{ name: nm, ar: nm, cat: 'suv', active: true, models: ['Standard'] }, ...brands]);
+                setNewBrandName('');
+                showToast(`تمت إضافة ${nm}`);
+              },
+              className: 'px-4 py-2.5 rounded-xl cta-fire-red text-white font-black text-xs whitespace-nowrap italic'
+            }, '+ إضافة'),
+            e('input', {
+              type: 'text',
+              value: newBrandName,
+              onChange: ev => setNewBrandName(ev.target.value),
+              placeholder: 'اسم ماركة جديدة',
+              className: 'flex-1 px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
+            })
+          ),
+
+          e('div', { className: 'space-y-2.5' },
+            brands
+              .filter(b => !brandSearchAdmin.trim() || b.name.toLowerCase().includes(brandSearchAdmin.trim().toLowerCase()))
+              .map(b => {
+                const isExp = expandedBrandName === b.name;
+                const minP = Math.min(...settings.packages.map(p => Number(p.price) || 0));
+                return e('div', {
+                  key: b.name,
+                  className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2.5'
+                },
+                  e('div', {
+                    onClick: () => setExpandedBrandName(isExp ? null : b.name),
+                    className: 'flex items-center justify-between gap-3 cursor-pointer'
+                  },
+                    e('div', { className: 'flex items-center gap-2' },
+                      e('span', { className: 'text-clmuted text-xs' }, isExp ? '▼' : '◀'),
+                      b.active === false && e('span', { className: 'px-2.5 py-0.5 rounded-full bg-clbg2 border border-clborder2 text-clmuted text-[10px] font-bold italic' }, 'متوقفة')
+                    ),
+                    e('div', { className: 'flex items-center gap-3' },
+                      e('div', { className: 'text-left' },
+                        e('div', { className: 'text-white font-tajawal font-black text-base num-ltr italic' }, b.name),
+                        e('div', { className: 'text-clmuted text-[11px] italic' }, `${b.models.length} موديل • من ${fmt(minP)} د.ج`)
+                      ),
+                      e('div', { className: 'w-12 h-10 flex items-center justify-center' },
+                        e(BrandEmblem, { name: b.name })
+                      )
+                    )
+                  ),
+
+                  isExp && e('div', { className: 'pt-2.5 border-t border-clborder space-y-2.5' },
+                    e('div', { className: 'flex items-center justify-between' },
+                      e('button', {
+                        type: 'button',
+                        onClick: () => {
+                          const next = brands.map(item => item.name === b.name ? { ...item, active: item.active === false ? true : false } : item);
+                          onSaveBrands(next);
+                        },
+                        className: 'px-3 py-1 rounded-lg bg-clbg2 border border-clborder2 text-xs text-gold font-bold italic'
+                      }, b.active === false ? 'تفعيل الماركة' : 'إيقاف الماركة مؤقتاً'),
+                      e('span', { className: 'text-clmuted text-[11px] italic' }, 'الموديلات المتاحة:')
+                    ),
+                    e('div', { className: 'flex gap-2' },
+                      e('input', {
+                        type: 'text',
+                        value: newModelInput,
+                        onChange: ev => setNewModelInput(ev.target.value),
+                        placeholder: 'إضافة موديل جديد...',
+                        className: 'flex-1 px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs'
+                      }),
+                      e('button', {
+                        type: 'button',
+                        onClick: () => {
+                          const m = newModelInput.trim();
+                          if (!m) return;
+                          const next = brands.map(item => item.name === b.name && !item.models.includes(m)
+                            ? { ...item, models: [...item.models, m] }
+                            : item
+                          );
+                          onSaveBrands(next);
+                          setNewModelInput('');
+                          showToast(`تمت إضافة ${m}`);
+                        },
+                        className: 'px-3 py-1.5 rounded-xl grad-gold text-black font-black text-xs italic'
+                      }, 'إضافة')
+                    ),
+                    e('div', { className: 'flex flex-wrap gap-1.5' },
+                      b.models.map(m => e('span', {
+                        key: m,
+                        className: 'px-2.5 py-1 rounded-lg bg-clbg2 border border-clborder2 text-xs text-white flex items-center gap-1.5 italic'
+                      },
+                        m,
+                        e('button', {
+                          type: 'button',
+                          onClick: () => {
+                            const next = brands.map(item => item.name === b.name ? { ...item, models: item.models.filter(x => x !== m) } : item);
+                            onSaveBrands(next);
+                          },
+                          className: 'text-crimson font-black'
+                        }, '×')
+                      ))
+                    )
+                  )
+                );
+              })
+          )
+        ),
+
+        // ================= 5. MEDIA & PACKAGES (UPLOAD FROM PHONE) =================
+        activeSection === 'media' && e(React.Fragment, null,
+          e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الصور والباقات'),
+          e('p', { className: 'text-clmuted text-xs italic' }, 'ارفع صورك مباشرة من معرض الهاتف لكل باقة وعدّل الأسعار والعناوين.'),
+          draftSettings.packages.map((p, idx) => e('div', {
+            key: p.id,
+            className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3'
+          },
+            e('div', { className: 'flex items-center gap-3' },
+              e('img', {
+                src: p.img || makePlaceholderSvg(p.slideLabel || p.title, 'ارفع صورتك من الهاتف'),
+                alt: p.title,
+                className: 'w-20 h-20 rounded-2xl object-contain bg-clbg2 border border-clborder2 flex-shrink-0'
+              }),
+              e('div', { className: 'flex-1 space-y-2' },
+                e('div', { className: 'text-gold font-black text-sm italic' }, p.slideLabel || p.title),
+                e('div', { className: 'flex items-center gap-2 flex-wrap' },
+                  e('label', { className: 'px-3.5 py-2 rounded-xl cta-fire-red text-white font-black text-xs cursor-pointer italic' },
+                    '📷 رفع صورة من الهاتف',
                     e('input', {
                       type: 'file',
                       accept: 'image/*',
                       className: 'hidden',
-                      onChange: ev => handleImageUpload(idx, ev.target.files && ev.target.files[0])
+                      onChange: ev => handleUploadPkgImage(idx, ev.target.files && ev.target.files[0])
                     })
-                  )
-                )
-              ),
-              e('input', {
-                type: 'text',
-                value: p.img || '',
-                onChange: ev => updateDraftPkg(idx, 'img', ev.target.value),
-                placeholder: 'أو الصق رابط الصورة المباشر هنا...',
-                className: 'w-full px-3 py-2 rounded-xl bg-clcard border border-clborder2 text-white text-[11px] num-ltr'
-              }),
-              e('div', { className: 'grid grid-cols-2 gap-2' },
-                e('div', null,
-                  e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'اسم الباقة'),
-                  e('input', {
-                    type: 'text',
-                    value: p.title,
-                    onChange: ev => updateDraftPkg(idx, 'title', ev.target.value),
-                    className: 'w-full px-2.5 py-1.5 rounded-lg bg-clcard border border-clborder2 text-white text-xs font-bold italic'
-                  })
-                ),
-                e('div', null,
-                  e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'الشارة'),
-                  e('input', {
-                    type: 'text',
-                    value: p.badge || '',
-                    onChange: ev => updateDraftPkg(idx, 'badge', ev.target.value),
-                    className: 'w-full px-2.5 py-1.5 rounded-lg bg-clcard border border-clborder2 text-white text-xs font-bold italic'
-                  })
-                ),
-                e('div', null,
-                  e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'السعر الحالي (د.ج)'),
-                  e('input', {
-                    type: 'number',
-                    value: p.price,
-                    onChange: ev => updateDraftPkg(idx, 'price', ev.target.value),
-                    className: 'w-full px-2.5 py-1.5 rounded-lg bg-clcard border border-clborder2 text-white text-xs font-bold num-ltr'
-                  })
-                ),
-                e('div', null,
-                  e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'السعر القديم (د.ج)'),
-                  e('input', {
-                    type: 'number',
-                    value: p.old,
-                    onChange: ev => updateDraftPkg(idx, 'old', ev.target.value),
-                    className: 'w-full px-2.5 py-1.5 rounded-lg bg-clcard border border-clborder2 text-white text-xs font-bold num-ltr'
-                  })
-                )
-              )
-            )),
-            e('button', {
-              type: 'button',
-              onClick: saveAllAppearanceAndPrices,
-              className: 'w-full py-3 rounded-xl cta-fire-red text-white font-black text-xs italic'
-            }, 'حفظ الصور والأسعار')
-          ),
-
-          tab === 'catalog' && e('div', { className: 'space-y-4' },
-            e('div', { className: 'bg-clbg2 border border-clborder rounded-2xl p-3.5 space-y-2.5' },
-              e('div', { className: 'text-white font-black text-xs italic' }, 'إضافة أو حذف موديلات السيارات'),
-              e('select', {
-                value: selectedBrandEdit,
-                onChange: ev => setSelectedBrandEdit(ev.target.value),
-                className: 'w-full px-3 py-2 rounded-xl bg-clcard border border-clborder2 text-white text-xs font-bold italic'
-              }, brands.map(b => e('option', { key: b.name, value: b.name }, b.name))),
-              e('div', { className: 'flex gap-2' },
-                e('input', {
-                  type: 'text',
-                  value: newModelName,
-                  onChange: ev => setNewModelName(ev.target.value),
-                  placeholder: 'اسم الموديل الجديد...',
-                  className: 'flex-1 px-3 py-2 rounded-xl bg-clcard border border-clborder2 text-white text-xs'
-                }),
-                e('button', {
-                  type: 'button',
-                  onClick: addModelToBrand,
-                  className: 'px-3.5 py-2 rounded-xl grad-gold text-black font-black text-xs italic'
-                }, 'إضافة')
-              ),
-              e('div', { className: 'flex flex-wrap gap-1.5 pt-1' },
-                (brands.find(b => b.name === selectedBrandEdit)?.models || []).map(m => e('span', {
-                  key: m,
-                  className: 'px-2.5 py-1 rounded-lg bg-clcard border border-clborder2 text-[11px] text-white flex items-center gap-1.5 italic'
-                },
-                  m,
-                  e('button', {
+                  ),
+                  p.img && e('button', {
                     type: 'button',
-                    onClick: () => removeModelFromBrand(selectedBrandEdit, m),
-                    className: 'text-crimson font-black'
-                  }, '×')
-                ))
+                    onClick: () => clearPkgImage(idx),
+                    className: 'px-2.5 py-2 rounded-xl bg-clbg2 border border-clborder2 text-crimson text-xs font-bold italic'
+                  }, 'حذف الصورة')
+                )
               )
             ),
-
-            e('div', { className: 'bg-clbg2 border border-clborder rounded-2xl p-3.5 space-y-2.5' },
-              e('div', { className: 'text-white font-black text-xs italic' }, 'أكواد التخفيض'),
-              e('div', { className: 'flex gap-2' },
+            e('div', { className: 'grid grid-cols-2 gap-2' },
+              e('div', null,
+                e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'اسم الباقة'),
                 e('input', {
                   type: 'text',
-                  value: newCouponCode,
-                  onChange: ev => setNewCouponCode(ev.target.value),
-                  placeholder: 'مثال: VIP20',
-                  className: 'flex-1 px-3 py-2 rounded-xl bg-clcard border border-clborder2 text-white text-xs uppercase'
-                }),
+                  value: p.title,
+                  onChange: ev => {
+                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, title: ev.target.value } : item);
+                    setDraftSettings({ ...draftSettings, packages: next });
+                  },
+                  className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
+                })
+              ),
+              e('div', null,
+                e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'الشارة'),
+                e('input', {
+                  type: 'text',
+                  value: p.badge || '',
+                  onChange: ev => {
+                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, badge: ev.target.value } : item);
+                    setDraftSettings({ ...draftSettings, packages: next });
+                  },
+                  className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
+                })
+              ),
+              e('div', null,
+                e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'السعر الحالي (د.ج)'),
                 e('input', {
                   type: 'number',
-                  value: newCouponPct,
-                  onChange: ev => setNewCouponPct(ev.target.value),
-                  className: 'w-20 px-2.5 py-2 rounded-xl bg-clcard border border-clborder2 text-white text-xs num-ltr'
-                }),
-                e('button', {
-                  type: 'button',
-                  onClick: addCoupon,
-                  className: 'px-3.5 py-2 rounded-xl grad-gold text-black font-black text-xs italic'
-                }, 'إضافة')
+                  value: p.price,
+                  onChange: ev => {
+                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, price: ev.target.value } : item);
+                    setDraftSettings({ ...draftSettings, packages: next });
+                  },
+                  className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold num-ltr'
+                })
               ),
-              e('div', { className: 'flex flex-wrap gap-1.5' },
-                draftSettings.coupons.map(c => e('span', {
-                  key: c.code,
-                  className: 'px-2.5 py-1 rounded-lg bg-clcard border border-clborder2 text-xs text-gold font-bold flex items-center gap-1.5 num-ltr italic'
-                },
-                  `${c.code} (-${c.pct}%)`,
-                  e('button', {
-                    type: 'button',
-                    onClick: () => removeCoupon(c.code),
-                    className: 'text-crimson font-black'
-                  }, '×')
-                ))
-              )
-            ),
-
-            e('div', { className: 'bg-clbg2 border border-clborder rounded-2xl p-3.5 space-y-2' },
-              e('div', { className: 'flex items-center justify-between' },
-                e('span', { className: 'text-white font-black text-xs italic' }, 'أسعار التوصيل للولايات (اتركه فارغاً للإيقاف)'),
-                e('button', {
-                  type: 'button',
-                  onClick: saveAllAppearanceAndPrices,
-                  className: 'px-3 py-1 rounded-lg cta-fire-red text-white text-[11px] font-black italic'
-                }, 'حفظ التوصيل')
-              ),
-              e('div', { className: 'max-h-56 overflow-y-auto space-y-1.5 pl-1' },
-                Object.keys(draftSettings.wilayas).map(wKey => e('div', {
-                  key: wKey,
-                  className: 'flex items-center justify-between gap-2 text-xs'
-                },
-                  e('span', { className: 'text-cltext italic' }, wKey),
-                  e('input', {
-                    type: 'number',
-                    value: draftSettings.wilayas[wKey] === null ? '' : draftSettings.wilayas[wKey],
-                    placeholder: 'غير متوفر',
-                    onChange: ev => updateWilayaPrice(wKey, ev.target.value),
-                    className: 'w-24 px-2 py-1 rounded-lg bg-clcard border border-clborder2 text-white text-xs num-ltr'
-                  })
-                ))
+              e('div', null,
+                e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'السعر قبل التخفيض (د.ج)'),
+                e('input', {
+                  type: 'number',
+                  value: p.old,
+                  onChange: ev => {
+                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, old: ev.target.value } : item);
+                    setDraftSettings({ ...draftSettings, packages: next });
+                  },
+                  className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold num-ltr'
+                })
               )
             )
-          ),
+          )),
+          e('button', {
+            type: 'button',
+            onClick: saveDraftSettings,
+            className: 'w-full py-3.5 rounded-xl cta-fire-red text-white font-black text-sm italic'
+          }, 'حفظ الصور والأسعار')
+        ),
 
-          tab === 'settings' && e('div', { className: 'space-y-3' },
-            e('div', { className: 'bg-clbg2 border border-clborder rounded-2xl p-3.5 space-y-2.5' },
-              e('div', null,
-                e('label', { className: 'block text-[11px] text-clmuted mb-1 italic' }, 'عنوان الواجهة الرئيسي'),
-                e('input', {
-                  type: 'text',
-                  value: draftSettings.heroHeadline,
-                  onChange: ev => setDraftSettings({ ...draftSettings, heroHeadline: ev.target.value }),
-                  className: 'w-full px-3 py-2 rounded-xl bg-clcard border border-clborder2 text-white text-xs italic'
-                })
-              ),
-              e('div', null,
-                e('label', { className: 'block text-[11px] text-clmuted mb-1 italic' }, 'رقم الهاتف المعروض في الموقع'),
-                e('input', {
-                  type: 'text',
-                  value: draftSettings.supportPhone,
-                  onChange: ev => setDraftSettings({ ...draftSettings, supportPhone: ev.target.value }),
-                  className: 'w-full px-3 py-2 rounded-xl bg-clcard border border-clborder2 text-white text-xs num-ltr'
-                })
-              ),
-              e('div', null,
-                e('label', { className: 'block text-[11px] text-clmuted mb-1 italic' }, 'رقم واتساب (بصيغة 213...)'),
-                e('input', {
-                  type: 'text',
-                  value: draftSettings.whatsappPhone,
-                  onChange: ev => setDraftSettings({ ...draftSettings, whatsappPhone: ev.target.value }),
-                  className: 'w-full px-3 py-2 rounded-xl bg-clcard border border-clborder2 text-white text-xs num-ltr'
-                })
-              ),
-              e('div', null,
-                e('label', { className: 'block text-[11px] text-clmuted mb-1 italic' }, 'كلمة سر لوحة التحكم'),
-                e('input', {
-                  type: 'text',
-                  value: draftSettings.adminPass,
-                  onChange: ev => setDraftSettings({ ...draftSettings, adminPass: ev.target.value }),
-                  className: 'w-full px-3 py-2 rounded-xl bg-clcard border border-clborder2 text-white text-xs'
-                })
-              ),
+        // ================= 6. DELIVERY =================
+        activeSection === 'delivery' && e(React.Fragment, null,
+          e('div', { className: 'flex items-center justify-between' },
+            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'أسعار التوصيل'),
+            e('button', {
+              type: 'button',
+              onClick: saveDraftSettings,
+              className: 'px-4 py-2 rounded-xl cta-fire-red text-white font-black text-xs italic'
+            }, 'حفظ التوصيل')
+          ),
+          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2' },
+            Object.keys(draftSettings.wilayas).map(wKey => e('div', {
+              key: wKey,
+              className: 'flex items-center justify-between gap-2 py-1 border-b border-clborder/40 text-xs'
+            },
+              e('span', { className: 'text-white font-bold italic' }, wKey),
+              e('input', {
+                type: 'number',
+                value: draftSettings.wilayas[wKey] === null ? '' : draftSettings.wilayas[wKey],
+                placeholder: 'غير متوفر',
+                onChange: ev => {
+                  const val = ev.target.value === '' ? null : Math.max(0, Number(ev.target.value) || 0);
+                  setDraftSettings({ ...draftSettings, wilayas: { ...draftSettings.wilayas, [wKey]: val } });
+                },
+                className: 'w-28 px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+              })
+            ))
+          )
+        ),
+
+        // ================= 7. COUPONS =================
+        activeSection === 'coupons' && e(React.Fragment, null,
+          e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الكوبونات'),
+          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+            e('div', { className: 'flex gap-2' },
+              e('input', {
+                type: 'text',
+                value: newCouponCode,
+                onChange: ev => setNewCouponCode(ev.target.value),
+                placeholder: 'كود التخفيض (مثال: VIP20)',
+                className: 'flex-1 px-3 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs uppercase'
+              }),
+              e('input', {
+                type: 'number',
+                value: newCouponPct,
+                onChange: ev => setNewCouponPct(ev.target.value),
+                className: 'w-20 px-2.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+              }),
               e('button', {
                 type: 'button',
-                onClick: saveAllAppearanceAndPrices,
-                className: 'w-full py-3 rounded-xl cta-fire-red text-white font-black text-xs italic'
-              }, 'حفظ جميع الإعدادات')
+                onClick: () => {
+                  const code = newCouponCode.trim().toUpperCase();
+                  const pct = Math.max(1, Math.min(80, Number(newCouponPct) || 0));
+                  if (!code) return;
+                  const nextCoupons = [...draftSettings.coupons.filter(c => c.code.toUpperCase() !== code), { code, pct }];
+                  const next = { ...draftSettings, coupons: nextCoupons };
+                  setDraftSettings(next);
+                  onSaveSettings(next);
+                  setNewCouponCode('');
+                  showToast('تمت إضافة الكوبون');
+                },
+                className: 'px-4 py-2.5 rounded-xl cta-fire-red text-white font-black text-xs italic'
+              }, 'إضافة')
+            ),
+            e('div', { className: 'space-y-2' },
+              draftSettings.coupons.map(c => e('div', {
+                key: c.code,
+                className: 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder'
+              },
+                e('span', { className: 'text-gold font-black text-xs num-ltr italic' }, `${c.code} (-${c.pct}%)`),
+                e('button', {
+                  type: 'button',
+                  onClick: () => {
+                    const next = { ...draftSettings, coupons: draftSettings.coupons.filter(x => x.code !== c.code) };
+                    setDraftSettings(next);
+                    onSaveSettings(next);
+                  },
+                  className: 'text-crimson font-black text-xs italic'
+                }, 'حذف')
+              ))
             )
+          )
+        ),
+
+        // ================= 8. BLOCKED =================
+        activeSection === 'blocked' && e(React.Fragment, null,
+          e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الأرقام المحظورة'),
+          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+            e('div', { className: 'flex gap-2' },
+              e('input', {
+                type: 'tel',
+                value: newBlockedPhone,
+                onChange: ev => setNewBlockedPhone(ev.target.value.replace(/\D/g, '').slice(0, 10)),
+                placeholder: '0550123456',
+                className: 'flex-1 px-3 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+              }),
+              e('button', {
+                type: 'button',
+                onClick: () => {
+                  if (newBlockedPhone.length < 9) return;
+                  const list = Array.from(new Set([...(draftSettings.blockedPhones || []), newBlockedPhone]));
+                  const next = { ...draftSettings, blockedPhones: list };
+                  setDraftSettings(next);
+                  onSaveSettings(next);
+                  setNewBlockedPhone('');
+                  showToast('تم حظر الرقم');
+                },
+                className: 'px-4 py-2.5 rounded-xl cta-fire-red text-white font-black text-xs italic'
+              }, 'حظر')
+            ),
+            (draftSettings.blockedPhones || []).length === 0
+              ? e('div', { className: 'text-clmuted text-xs italic' }, 'لا توجد أرقام محظورة.')
+              : (draftSettings.blockedPhones || []).map(ph => e('div', {
+                key: ph,
+                className: 'flex items-center justify-between px-3 py-2 rounded-xl bg-clbg2 border border-clborder text-xs'
+              },
+                e('span', { className: 'text-white font-bold num-ltr' }, ph),
+                e('button', {
+                  type: 'button',
+                  onClick: () => {
+                    const next = { ...draftSettings, blockedPhones: (draftSettings.blockedPhones || []).filter(x => x !== ph) };
+                    setDraftSettings(next);
+                    onSaveSettings(next);
+                  },
+                  className: 'text-crimson font-bold italic'
+                }, 'إلغاء الحظر')
+              ))
+          )
+        ),
+
+        // ================= 9. SETTINGS =================
+        activeSection === 'settings' && e(React.Fragment, null,
+          e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الإعدادات'),
+          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+            e('div', null,
+              e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'عنوان الواجهة الرئيسي'),
+              e('input', {
+                type: 'text',
+                value: draftSettings.heroHeadline,
+                onChange: ev => setDraftSettings({ ...draftSettings, heroHeadline: ev.target.value }),
+                className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs italic'
+              })
+            ),
+            e('div', null,
+              e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'رقم الهاتف المعروض في الموقع'),
+              e('input', {
+                type: 'text',
+                value: draftSettings.supportPhone,
+                onChange: ev => setDraftSettings({ ...draftSettings, supportPhone: ev.target.value }),
+                className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+              })
+            ),
+            e('div', null,
+              e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'رقم واتساب (213...)'),
+              e('input', {
+                type: 'text',
+                value: draftSettings.whatsappPhone,
+                onChange: ev => setDraftSettings({ ...draftSettings, whatsappPhone: ev.target.value }),
+                className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+              })
+            ),
+            e('div', null,
+              e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'كلمة سر الإدارة'),
+              e('input', {
+                type: 'text',
+                value: draftSettings.adminPass,
+                onChange: ev => setDraftSettings({ ...draftSettings, adminPass: ev.target.value }),
+                className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs'
+              })
+            ),
+            e('button', {
+              type: 'button',
+              onClick: saveDraftSettings,
+              className: 'w-full py-3 rounded-xl cta-fire-red text-white font-black text-xs italic'
+            }, 'حفظ الإعدادات')
+          )
+        ),
+
+        // ================= 10. BACKUP =================
+        activeSection === 'backup' && e(React.Fragment, null,
+          e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'النسخ الاحتياطي'),
+          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+            e('p', { className: 'text-clmuted text-xs leading-relaxed italic' },
+              'حمّل نسخة احتياطية كاملة (JSON) تشمل الطلبات، المتروكة، الصور، الأسعار، والماركات.'
+            ),
+            e('button', {
+              type: 'button',
+              onClick: () => {
+                const payload = JSON.stringify({ orders, abandoned, settings, brands }, null, 2);
+                const blob = new Blob([payload], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'primecabin-dz-backup.json';
+                a.click();
+                URL.revokeObjectURL(url);
+              },
+              className: 'w-full py-3 rounded-xl cta-fire-red text-white font-black text-xs italic'
+            }, '⬇ تحميل نسخة احتياطية (JSON)'),
+            e('button', {
+              type: 'button',
+              onClick: onClose,
+              className: 'w-full py-3 rounded-xl bg-clbg2 border border-clborder2 text-white font-black text-xs italic'
+            }, 'العودة إلى واجهة المتجر')
           )
         )
       ),
+
+      // ================= BOTTOM NAVIGATION BAR (5 TABS) =================
+      e('nav', {
+        className: 'fixed bottom-0 inset-x-0 z-[60] bg-clbg2/95 backdrop-blur-md border-t border-clborder px-2 py-2'
+      },
+        e('div', { className: 'max-w-2xl mx-auto grid grid-cols-5 gap-1 text-center' },
+          [
+            { id: 'home', icon: '⊞', label: 'الرئيسية', badge: 0 },
+            { id: 'orders', icon: '📦', label: 'الطلبات', badge: newWaitingCount },
+            { id: 'abandoned', icon: '👤', label: 'المتروكة', badge: openAbCount },
+            { id: 'catalog', icon: '🚗', label: 'الكتالوج', badge: 0 },
+            { id: 'more', icon: '☰', label: 'المزيد', badge: 0 }
+          ].map(item => {
+            const isMore = item.id === 'more';
+            const active = isMore
+              ? (moreDrawerOpen || !['home', 'orders', 'abandoned', 'catalog'].includes(activeSection))
+              : (!moreDrawerOpen && activeSection === item.id);
+
+            return e('button', {
+              key: item.id,
+              type: 'button',
+              onClick: () => {
+                if (isMore) {
+                  setMoreDrawerOpen(o => !o);
+                } else {
+                  setMoreDrawerOpen(false);
+                  setActiveSection(item.id);
+                }
+              },
+              className: `relative flex flex-col items-center justify-center py-1 rounded-xl transition ${
+                active ? 'text-crimson' : 'text-clmuted hover:text-white'
+              }`
+            },
+              item.badge > 0 && e('span', {
+                className: 'absolute top-0 right-1/4 min-w-[16px] h-4 px-1 rounded-full bg-crimson text-white text-[9px] font-black flex items-center justify-center num-ltr'
+              }, item.badge),
+              e('span', { className: 'text-base leading-none' }, item.icon),
+              e('span', { className: 'text-[10px] font-black mt-1 italic' }, item.label)
+            );
+          })
+        )
+      ),
+
+      // ================= "ALL SECTIONS" DRAWER (المزيد) =================
+      moreDrawerOpen && e('div', {
+        onClick: () => setMoreDrawerOpen(false),
+        className: 'fixed inset-0 z-[65] bg-black/80 backdrop-blur-sm flex items-end justify-center p-3 pb-20 fade-in'
+      },
+        e('div', {
+          onClick: ev => ev.stopPropagation(),
+          className: 'w-full max-w-md carbon-card border border-clborder2 rounded-3xl p-4 space-y-2.5 shadow-2xl max-h-[78vh] overflow-y-auto'
+        },
+          e('div', { className: 'flex items-center justify-between pb-1' },
+            e('span', { className: 'text-white font-tajawal font-black text-base italic' }, 'كل الأقسام'),
+            e('button', {
+              type: 'button',
+              onClick: () => setMoreDrawerOpen(false),
+              className: 'text-clmuted font-black text-base px-2'
+            }, '✕')
+          ),
+          MORE_MENU_ITEMS.map(sec => e('button', {
+            key: sec.id,
+            type: 'button',
+            onClick: () => {
+              setActiveSection(sec.id);
+              setMoreDrawerOpen(false);
+            },
+            className: `w-full px-4 py-3 rounded-2xl border flex items-center justify-between text-right transition ${
+              activeSection === sec.id
+                ? 'border-crimson bg-crimson/15 text-white'
+                : 'border-clborder bg-clbg2 text-white hover:border-clborder2'
+            }`
+          },
+            e('div', { className: 'flex items-center gap-3' },
+              e('span', { className: 'text-base' }, sec.icon),
+              e('span', { className: 'font-bold text-xs sm:text-sm italic' }, sec.label)
+            ),
+            e('span', { className: 'text-clmuted text-xs' }, '‹')
+          )),
+          e('button', {
+            type: 'button',
+            onClick: () => {
+              setMoreDrawerOpen(false);
+              setAuthed(false);
+              onClose();
+            },
+            className: 'w-full px-4 py-3 rounded-2xl border border-crimson/50 bg-crimson/10 flex items-center justify-between text-crimson font-black text-xs sm:text-sm italic'
+          },
+            e('span', null, '↪ تسجيل الخروج والعودة للمتجر'),
+            e('span', null, '‹')
+          )
+        )
+      ),
+
       e(OrderDetailSheet, {
         order: activeDetailOrder,
         onClose: () => setSelectedOrderId(null),
@@ -1856,7 +2538,7 @@
 
   function App() {
     const [settings, setSettings] = useState(() => ({ ...DEFAULT_SETTINGS, ...loadJson(STORAGE_KEYS.settings, {}) }));
-    const [brands, setBrands] = useState(() => loadJson("primecabin_dz_brands_v2", DEFAULT_BRANDS));
+    const [brands, setBrands] = useState(() => loadJson(STORAGE_KEYS.brands, DEFAULT_BRANDS));
     const [orders, setOrders] = useState(() => loadJson(STORAGE_KEYS.orders, []));
     const [abandoned, setAbandoned] = useState(() => loadJson(STORAGE_KEYS.abandoned, []));
     const [submittedOrder, setSubmittedOrder] = useState(null);
@@ -1869,7 +2551,15 @@
     useEffect(() => { saveJson(STORAGE_KEYS.orders, orders); }, [orders]);
     useEffect(() => { saveJson(STORAGE_KEYS.abandoned, abandoned); }, [abandoned]);
     useEffect(() => { saveJson(STORAGE_KEYS.settings, settings); }, [settings]);
-    useEffect(() => { saveJson("primecabin_dz_brands_v2", brands); }, [brands]);
+    useEffect(() => { saveJson(STORAGE_KEYS.brands, brands); }, [brands]);
+
+    useEffect(() => {
+      const onHashChange = () => {
+        if ((window.location.hash || '').toLowerCase().includes('adm')) setAdminOpen(true);
+      };
+      window.addEventListener('hashchange', onHashChange);
+      return () => window.removeEventListener('hashchange', onHashChange);
+    }, []);
 
     const scrollToOrder = () => {
       const el = document.getElementById('order-section');
@@ -1880,6 +2570,7 @@
       const record = {
         ...rawOrder,
         id: String(Date.now()) + Math.floor(Math.random() * 100),
+        ts: Date.now(),
         code: 'PC-' + Math.floor(10000 + Math.random() * 90000),
         date: formatOrderStamp(),
         status: 'جديد',
@@ -1892,14 +2583,17 @@
 
     const handleTrackAbandoned = (entry) => {
       setAbandoned(prev => {
+        const existing = prev.find(item => item.phone === entry.phone);
+        if (existing && existing.converted) return prev;
         const filtered = prev.filter(item => item.phone !== entry.phone);
-        return [{ ...entry, date: formatOrderStamp() }, ...filtered].slice(0, 50);
+        return [{ ...entry, date: formatOrderStamp(), converted: false }, ...filtered].slice(0, 60);
       });
     };
 
     const handleConvertAbandoned = (ab) => {
       const converted = {
         id: String(Date.now()),
+        ts: Date.now(),
         code: 'PC-' + Math.floor(10000 + Math.random() * 90000),
         date: formatOrderStamp(),
         status: 'جديد',
@@ -1918,7 +2612,7 @@
         logs: []
       };
       setOrders(prev => [converted, ...prev]);
-      setAbandoned(prev => prev.filter(item => item.phone !== ab.phone));
+      setAbandoned(prev => prev.map(item => item.phone === ab.phone ? { ...item, converted: true } : item));
     };
 
     return e('div', { className: 'min-h-screen bg-clbg text-cltext pb-8' },
@@ -1942,7 +2636,7 @@
         className: 'fixed bottom-4 left-4 z-40 w-12 h-12 rounded-full bg-[#25D366] text-black font-black text-xs flex items-center justify-center shadow-lg italic'
       }, 'WA'),
       e(SuccessModal, { order: submittedOrder, settings, onClose: () => setSubmittedOrder(null) }),
-      e(AdminPanel, {
+      e(AdminDashboard, {
         open: adminOpen,
         onClose: () => setAdminOpen(false),
         orders,
@@ -1952,6 +2646,7 @@
         onUpdateOrder: (id, patch) => setOrders(prev => prev.map(o => o.id === id ? { ...o, ...patch } : o)),
         onDeleteOrder: (id) => setOrders(prev => prev.filter(o => o.id !== id)),
         onConvertAbandoned: handleConvertAbandoned,
+        onDeleteAbandoned: (ph) => setAbandoned(prev => prev.filter(item => item.phone !== ph)),
         onSaveSettings: setSettings,
         onSaveBrands: setBrands
       })
