@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>primecabin dz | PRIME CABIN DZ — طابيات 7D فاخرة</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -103,10 +103,19 @@
   .hide-scrollbar::-webkit-scrollbar { display: none; }
   .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
-  .fade-in { animation: fadeIn 0.24s ease forwards; }
+  .fade-in { animation: fadeIn 0.2s ease forwards; }
+  .fixed-bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: translate3d(0, 0, 0);
+    -webkit-transform: translate3d(0, 0, 0);
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
 </style>
 </head>
 <body>
@@ -1206,7 +1215,7 @@
       order.status === 'مرتجع' ? 'bg-orange-500/20 text-orange-300 border-orange-400/40' :
       'bg-rose-500/20 text-rose-300 border-rose-400/40';
 
-    return e('div', { className: 'fixed inset-0 z-[70] bg-black/95 overflow-y-auto p-3 sm:p-5 fade-in' },
+    return e('div', { className: 'fixed inset-0 z-[75] bg-black/95 overflow-y-auto p-3 sm:p-5 fade-in' },
       e('div', { className: 'max-w-md mx-auto carbon-card border border-clborder2 rounded-3xl p-4 space-y-4 shadow-2xl' },
         e('div', { className: 'flex items-start justify-between gap-2' },
           e('div', { className: 'space-y-1' },
@@ -1519,7 +1528,7 @@
     const activeDetailOrder = orders.find(o => o.id === selectedOrderId) || null;
 
     if (!authed) {
-      return e('div', { className: 'fixed inset-0 z-50 bg-clbg flex items-center justify-center p-4 fade-in' },
+      return e('div', { className: 'fixed inset-0 z-[70] bg-clbg flex items-center justify-center p-4' },
         e('form', {
           onSubmit: handleLogin,
           className: 'w-full max-w-sm carbon-card border border-crimson/50 rounded-3xl p-6 space-y-4 glow-crimson'
@@ -1564,795 +1573,797 @@
       { id: 'backup', icon: '💾', label: 'النسخ الاحتياطي' }
     ];
 
-    return e('div', { className: 'fixed inset-0 z-50 bg-clbg text-cltext overflow-y-auto pb-24 fade-in' },
-      savedToast && e('div', {
-        className: 'fixed top-3 left-1/2 -translate-x-1/2 z-[80] px-4 py-2 rounded-full bg-emerald-500 text-black font-black text-xs shadow-lg italic'
-      }, savedToast),
+    return e(React.Fragment, null,
+      e('div', { className: 'fixed inset-0 z-[60] bg-clbg text-cltext overflow-y-auto pb-28' },
+        savedToast && e('div', {
+          className: 'fixed top-3 left-1/2 -translate-x-1/2 z-[85] px-4 py-2 rounded-full bg-emerald-500 text-black font-black text-xs shadow-lg italic'
+        }, savedToast),
 
-      e('div', { className: 'max-w-2xl mx-auto px-3.5 pt-4 space-y-4' },
+        e('div', { className: 'max-w-2xl mx-auto px-3.5 pt-4 space-y-4' },
 
-        activeSection === 'home' && e(React.Fragment, null,
-          e('div', { className: 'flex items-center justify-between gap-2' },
-            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الرئيسية'),
-            e('div', { className: 'flex items-center gap-1.5' },
+          activeSection === 'home' && e(React.Fragment, null,
+            e('div', { className: 'flex items-center justify-between gap-2' },
+              e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الرئيسية'),
+              e('div', { className: 'flex items-center gap-1.5' },
+                [
+                  { k: 'today', l: 'اليوم' },
+                  { k: '7d', l: '7 أيام' },
+                  { k: '30d', l: '30 يوم' }
+                ].map(t => e('button', {
+                  key: t.k,
+                  type: 'button',
+                  onClick: () => setHomeRange(t.k),
+                  className: `px-3 py-1 rounded-full text-xs font-black italic transition ${
+                    homeRange === t.k ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
+                  }`
+                }, t.l))
+              )
+            ),
+
+            newWaitingCount > 0 && e('button', {
+              type: 'button',
+              onClick: () => { setOrderStatusFilter('جديد'); setActiveSection('orders'); },
+              className: 'w-full rounded-2xl border border-crimson/60 bg-crimson/10 px-4 py-3 flex items-center justify-between text-right'
+            },
+              e('span', { className: 'text-white font-black text-xs sm:text-sm italic' },
+                `🔔 ${newWaitingCount} طلب جديد ينتظر الاتصال لتأكيده`
+              ),
+              e('span', { className: 'text-crimson font-black text-sm' }, '←')
+            ),
+
+            e('div', { className: 'grid grid-cols-2 gap-2.5' },
+              e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+                e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'الطلبات'),
+                e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, homeOrders.length),
+                e('div', { className: 'text-clmuted text-[11px] italic' }, `${cancelledCount} ملغى`)
+              ),
+              e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+                e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'نسبة التأكيد'),
+                e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, `${confirmPct}%`),
+                e('div', { className: 'text-clmuted text-[11px] italic' }, `${confirmedCount} مؤكد أو شحن`)
+              ),
+              e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+                e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'نسبة التوصيل'),
+                e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, `${deliveryPct}%`),
+                e('div', { className: 'text-clmuted text-[11px] italic' }, 'من الطلبات المشحونة')
+              ),
+              e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+                e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'نسبة الإرجاع'),
+                e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, returnPct),
+                e('div', { className: 'text-clmuted text-[11px] italic' }, `${returnedCount} مرتجع`)
+              ),
+              e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+                e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'المداخيل'),
+                e('div', { className: 'text-white font-tajawal font-black text-xl num-ltr italic' }, `${fmt(deliveredRev)} د.ج`),
+                e('div', { className: 'text-clmuted text-[11px] italic' }, `من ${deliveredCount} طلب مسلم فقط`)
+              ),
+              e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+                e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'متوسط الطلب'),
+                e('div', { className: 'text-white font-tajawal font-black text-xl num-ltr italic' }, `${fmt(avgOrderVal)} د.ج`),
+                e('div', { className: 'text-clmuted text-[11px] italic' }, 'بدون الملغاة')
+              ),
+              e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+                e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'في الانتظار'),
+                e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, newWaitingCount),
+                e('div', { className: 'text-clmuted text-[11px] italic' }, 'طلبات جديدة لم يتصل بها')
+              ),
+              e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
+                e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'قبول العرض الإضافي'),
+                e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, `${upsellPct}%`),
+                e('div', { className: 'text-clmuted text-[11px] italic' }, 'من طلبات أمام + خلف')
+              )
+            ),
+
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+              e('div', { className: 'flex items-center justify-between' },
+                e('span', { className: 'text-white font-black text-sm italic' }, 'الطلبات يومياً'),
+                e('span', { className: 'text-clmuted text-xs italic' }, 'آخر 14 يوم')
+              ),
+              e('div', { className: 'h-32 flex items-end gap-1.5 pt-4 px-1 border-b border-clborder' },
+                dailyBars.map((b, i) => {
+                  const hPct = b.count === 0 ? 4 : Math.max(14, Math.round((b.count / maxBarCount) * 100));
+                  return e('div', { key: i, className: 'flex-1 h-full flex flex-col justify-end items-center' },
+                    e('div', {
+                      title: `${b.label}: ${b.count}`,
+                      style: { height: `${hPct}%` },
+                      className: `w-full max-w-[14px] rounded-t-md transition-all ${b.count > 0 ? 'bg-crimson' : 'bg-clborder'}`
+                    })
+                  );
+                })
+              ),
+              e('div', { className: 'flex justify-between text-[10px] text-clmuted num-ltr italic' },
+                e('span', null, dailyBars[dailyBars.length - 1]?.label),
+                e('span', null, dailyBars[6]?.label),
+                e('span', null, dailyBars[0]?.label)
+              )
+            ),
+
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+              e('div', { className: 'text-white font-black text-sm italic' }, 'أكثر الولايات طلباً'),
+              wilayaStats.length === 0
+                ? e('div', { className: 'text-clmuted text-xs italic' }, 'لا توجد بيانات كافية بعد')
+                : wilayaStats.map(([w, cnt]) => {
+                  const pct = Math.round((cnt / (wilayaStats[0][1] || 1)) * 100);
+                  return e('div', { key: w, className: 'space-y-1' },
+                    e('div', { className: 'flex items-center justify-between text-xs font-bold' },
+                      e('span', { className: 'text-white italic' }, w),
+                      e('span', { className: 'text-clmuted num-ltr' }, cnt)
+                    ),
+                    e('div', { className: 'w-full h-1.5 rounded-full bg-clbg2 overflow-hidden' },
+                      e('div', { style: { width: `${pct}%` }, className: 'h-full bg-crimson rounded-full' })
+                    )
+                  );
+                })
+            ),
+
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+              e('div', { className: 'text-white font-black text-sm italic' }, 'أكثر الموديلات طلباً'),
+              modelStats.length === 0
+                ? e('div', { className: 'text-clmuted text-xs italic' }, 'لا توجد بيانات كافية بعد')
+                : modelStats.map(([m, cnt]) => {
+                  const pct = Math.round((cnt / (modelStats[0][1] || 1)) * 100);
+                  return e('div', { key: m, className: 'space-y-1' },
+                    e('div', { className: 'flex items-center justify-between text-xs font-bold' },
+                      e('span', { className: 'text-white num-ltr italic' }, m),
+                      e('span', { className: 'text-clmuted num-ltr' }, cnt)
+                    ),
+                    e('div', { className: 'w-full h-1.5 rounded-full bg-clbg2 overflow-hidden' },
+                      e('div', { style: { width: `${pct}%` }, className: 'h-full bg-crimson rounded-full' })
+                    )
+                  );
+                })
+            )
+          ),
+
+          activeSection === 'orders' && e(React.Fragment, null,
+            e('div', { className: 'flex items-center justify-between gap-2' },
+              e('div', { className: 'flex items-center gap-2' },
+                e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الطلبات'),
+                e('span', { className: 'text-clmuted text-xs font-bold italic' }, `${filteredOrders.length} طلب`)
+              ),
+              e('button', {
+                type: 'button',
+                onClick: exportOrdersCsv,
+                className: 'px-3 py-1.5 rounded-xl bg-clcard border border-clborder2 text-white text-xs font-bold italic'
+              }, '⬇ تصدير للشحن (Excel)')
+            ),
+
+            e('div', { className: 'flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5' },
               [
-                { k: 'today', l: 'اليوم' },
-                { k: '7d', l: '7 أيام' },
-                { k: '30d', l: '30 يوم' }
+                { k: 'الكل', cnt: orders.length },
+                { k: 'جديد', cnt: orders.filter(o => o.status === 'جديد').length },
+                { k: 'لم يرد', cnt: orders.filter(o => o.status === 'لم يرد').length },
+                { k: 'مؤكد', cnt: orders.filter(o => o.status === 'مؤكد').length },
+                { k: 'تم الشحن', cnt: orders.filter(o => o.status === 'تم الشحن').length },
+                { k: 'تم التوصيل', cnt: orders.filter(o => o.status === 'تم التوصيل').length },
+                { k: 'ملغى', cnt: orders.filter(o => o.status === 'ملغى').length }
+              ].map(tab => e('button', {
+                key: tab.k,
+                type: 'button',
+                onClick: () => setOrderStatusFilter(tab.k),
+                className: `px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap italic transition ${
+                  orderStatusFilter === tab.k ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
+                }`
+              }, `${tab.k} ${tab.cnt}`))
+            ),
+
+            e('input', {
+              type: 'text',
+              value: orderSearch,
+              onChange: ev => setOrderSearch(ev.target.value),
+              placeholder: '🔍 ابحث: الهاتف، الاسم، PC-10001...',
+              className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
+            }),
+
+            e('select', {
+              value: orderWilayaFilter,
+              onChange: ev => setOrderWilayaFilter(ev.target.value),
+              className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
+            },
+              e('option', { value: '' }, 'كل الولايات'),
+              Object.keys(safeWilayas).map(w => e('option', { key: w, value: w }, w))
+            ),
+
+            e('div', { className: 'flex gap-1.5 overflow-x-auto hide-scrollbar' },
+              ['اليوم', '7 أيام', '30 يوم', 'الكل'].map(r => e('button', {
+                key: r,
+                type: 'button',
+                onClick: () => setOrderRange(r),
+                className: `px-3.5 py-1 rounded-full text-xs font-black italic ${
+                  orderRange === r ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
+                }`
+              }, r))
+            ),
+
+            filteredOrders.length === 0
+              ? e('div', { className: 'carbon-card border border-clborder rounded-2xl p-8 text-center text-clmuted text-xs italic' }, 'لا توجد طلبات.')
+              : e('div', { className: 'space-y-2.5' },
+                filteredOrders.map(o => e('div', {
+                  key: o.id,
+                  onClick: () => setSelectedOrderId(o.id),
+                  className: 'carbon-card border border-clborder hover:border-crimson rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer transition'
+                },
+                  e('div', { className: 'flex-1 min-w-0 space-y-1.5' },
+                    e('div', { className: 'flex items-center gap-2' },
+                      e('span', { className: 'px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-black italic' }, o.status),
+                      e('span', { className: 'text-white font-black text-xs num-ltr italic' }, o.code)
+                    ),
+                    e('div', { className: 'text-white font-tajawal font-black text-sm truncate italic' }, o.name),
+                    e('div', { className: 'text-cltext text-xs font-bold truncate italic' }, `${o.brand} ${o.model} • ${o.pkgTitle}`),
+                    e('div', { className: 'text-clmuted text-[11px] truncate italic' }, `${o.wilaya} - ${o.commune} • ${o.date}`),
+                    e('div', { className: 'flex items-center gap-1.5 pt-1', onClick: ev => ev.stopPropagation() },
+                      e('button', {
+                        type: 'button',
+                        onClick: () => onUpdateOrder(o.id, { status: 'مؤكد' }),
+                        className: 'px-3 py-1 rounded-lg cta-fire-red text-white text-[11px] font-black italic'
+                      }, 'مؤكد'),
+                      e('button', {
+                        type: 'button',
+                        onClick: () => onUpdateOrder(o.id, { status: 'لم يرد' }),
+                        className: 'px-3 py-1 rounded-lg bg-clbg2 border border-clborder2 text-white text-[11px] font-bold italic'
+                      }, 'لم يرد'),
+                      e('button', {
+                        type: 'button',
+                        onClick: () => onUpdateOrder(o.id, { status: 'ملغى' }),
+                        className: 'px-3 py-1 rounded-lg bg-clbg2 border border-clborder2 text-clmuted text-[11px] font-bold italic'
+                      }, 'ملغى')
+                    )
+                  ),
+                  e('div', { className: 'flex flex-col items-end justify-between self-stretch flex-shrink-0', onClick: ev => ev.stopPropagation() },
+                    e('div', { className: 'text-white font-tajawal font-black text-sm num-ltr italic' }, fmt(o.total)),
+                    e('a', {
+                      href: `tel:${o.phone}`,
+                      className: 'w-9 h-9 rounded-xl bg-clbg2 border border-clborder2 flex items-center justify-center text-white text-sm'
+                    }, '📞')
+                  )
+                ))
+              )
+          ),
+
+          activeSection === 'abandoned' && e(React.Fragment, null,
+            e('div', { className: 'flex items-center justify-between' },
+              e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الطلبات المتروكة'),
+              e('span', { className: 'text-clmuted text-xs font-bold num-ltr' }, abandoned.length)
+            ),
+            e('p', { className: 'text-clmuted text-xs leading-relaxed italic' },
+              'زبائن كتبوا رقم الهاتف ولم يكملوا الطلب. اتصل بهم أو أرسل رسالة ثم حولها إلى طلب.'
+            ),
+            e('div', { className: 'flex gap-1.5' },
+              [
+                { k: 'مفتوحة', l: `مفتوحة (${openAbCount})` },
+                { k: 'تم تحويلها', l: `تم تحويلها (${convAbCount})` },
+                { k: 'الكل', l: `الكل (${abandoned.length})` }
               ].map(t => e('button', {
                 key: t.k,
                 type: 'button',
-                onClick: () => setHomeRange(t.k),
-                className: `px-3 py-1 rounded-full text-xs font-black italic transition ${
-                  homeRange === t.k ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
+                onClick: () => setAbFilter(t.k),
+                className: `px-3.5 py-1.5 rounded-full text-xs font-black italic ${
+                  abFilter === t.k ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
                 }`
               }, t.l))
-            )
-          ),
-
-          newWaitingCount > 0 && e('button', {
-            type: 'button',
-            onClick: () => { setOrderStatusFilter('جديد'); setActiveSection('orders'); },
-            className: 'w-full rounded-2xl border border-crimson/60 bg-crimson/10 px-4 py-3 flex items-center justify-between text-right'
-          },
-            e('span', { className: 'text-white font-black text-xs sm:text-sm italic' },
-              `🔔 ${newWaitingCount} طلب جديد ينتظر الاتصال لتأكيده`
             ),
-            e('span', { className: 'text-crimson font-black text-sm' }, '←')
-          ),
-
-          e('div', { className: 'grid grid-cols-2 gap-2.5' },
-            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
-              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'الطلبات'),
-              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, homeOrders.length),
-              e('div', { className: 'text-clmuted text-[11px] italic' }, `${cancelledCount} ملغى`)
-            ),
-            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
-              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'نسبة التأكيد'),
-              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, `${confirmPct}%`),
-              e('div', { className: 'text-clmuted text-[11px] italic' }, `${confirmedCount} مؤكد أو شحن`)
-            ),
-            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
-              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'نسبة التوصيل'),
-              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, `${deliveryPct}%`),
-              e('div', { className: 'text-clmuted text-[11px] italic' }, 'من الطلبات المشحونة')
-            ),
-            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
-              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'نسبة الإرجاع'),
-              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, returnPct),
-              e('div', { className: 'text-clmuted text-[11px] italic' }, `${returnedCount} مرتجع`)
-            ),
-            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
-              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'المداخيل'),
-              e('div', { className: 'text-white font-tajawal font-black text-xl num-ltr italic' }, `${fmt(deliveredRev)} د.ج`),
-              e('div', { className: 'text-clmuted text-[11px] italic' }, `من ${deliveredCount} طلب مسلم فقط`)
-            ),
-            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
-              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'متوسط الطلب'),
-              e('div', { className: 'text-white font-tajawal font-black text-xl num-ltr italic' }, `${fmt(avgOrderVal)} د.ج`),
-              e('div', { className: 'text-clmuted text-[11px] italic' }, 'بدون الملغاة')
-            ),
-            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
-              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'في الانتظار'),
-              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, newWaitingCount),
-              e('div', { className: 'text-clmuted text-[11px] italic' }, 'طلبات جديدة لم يتصل بها')
-            ),
-            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 text-center space-y-1' },
-              e('div', { className: 'text-clmuted text-xs font-bold italic' }, 'قبول العرض الإضافي'),
-              e('div', { className: 'text-white font-tajawal font-black text-2xl num-ltr italic' }, `${upsellPct}%`),
-              e('div', { className: 'text-clmuted text-[11px] italic' }, 'من طلبات أمام + خلف')
-            )
-          ),
-
-          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
-            e('div', { className: 'flex items-center justify-between' },
-              e('span', { className: 'text-white font-black text-sm italic' }, 'الطلبات يومياً'),
-              e('span', { className: 'text-clmuted text-xs italic' }, 'آخر 14 يوم')
-            ),
-            e('div', { className: 'h-32 flex items-end gap-1.5 pt-4 px-1 border-b border-clborder' },
-              dailyBars.map((b, i) => {
-                const hPct = b.count === 0 ? 4 : Math.max(14, Math.round((b.count / maxBarCount) * 100));
-                return e('div', { key: i, className: 'flex-1 h-full flex flex-col justify-end items-center' },
-                  e('div', {
-                    title: `${b.label}: ${b.count}`,
-                    style: { height: `${hPct}%` },
-                    className: `w-full max-w-[14px] rounded-t-md transition-all ${b.count > 0 ? 'bg-crimson' : 'bg-clborder'}`
-                  })
-                );
-              })
-            ),
-            e('div', { className: 'flex justify-between text-[10px] text-clmuted num-ltr italic' },
-              e('span', null, dailyBars[dailyBars.length - 1]?.label),
-              e('span', null, dailyBars[6]?.label),
-              e('span', null, dailyBars[0]?.label)
-            )
-          ),
-
-          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
-            e('div', { className: 'text-white font-black text-sm italic' }, 'أكثر الولايات طلباً'),
-            wilayaStats.length === 0
-              ? e('div', { className: 'text-clmuted text-xs italic' }, 'لا توجد بيانات كافية بعد')
-              : wilayaStats.map(([w, cnt]) => {
-                const pct = Math.round((cnt / (wilayaStats[0][1] || 1)) * 100);
-                return e('div', { key: w, className: 'space-y-1' },
-                  e('div', { className: 'flex items-center justify-between text-xs font-bold' },
-                    e('span', { className: 'text-white italic' }, w),
-                    e('span', { className: 'text-clmuted num-ltr' }, cnt)
-                  ),
-                  e('div', { className: 'w-full h-1.5 rounded-full bg-clbg2 overflow-hidden' },
-                    e('div', { style: { width: `${pct}%` }, className: 'h-full bg-crimson rounded-full' })
-                  )
-                );
-              })
-          ),
-
-          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
-            e('div', { className: 'text-white font-black text-sm italic' }, 'أكثر الموديلات طلباً'),
-            modelStats.length === 0
-              ? e('div', { className: 'text-clmuted text-xs italic' }, 'لا توجد بيانات كافية بعد')
-              : modelStats.map(([m, cnt]) => {
-                const pct = Math.round((cnt / (modelStats[0][1] || 1)) * 100);
-                return e('div', { key: m, className: 'space-y-1' },
-                  e('div', { className: 'flex items-center justify-between text-xs font-bold' },
-                    e('span', { className: 'text-white num-ltr italic' }, m),
-                    e('span', { className: 'text-clmuted num-ltr' }, cnt)
-                  ),
-                  e('div', { className: 'w-full h-1.5 rounded-full bg-clbg2 overflow-hidden' },
-                    e('div', { style: { width: `${pct}%` }, className: 'h-full bg-crimson rounded-full' })
-                  )
-                );
-              })
-          )
-        ),
-
-        activeSection === 'orders' && e(React.Fragment, null,
-          e('div', { className: 'flex items-center justify-between gap-2' },
-            e('div', { className: 'flex items-center gap-2' },
-              e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الطلبات'),
-              e('span', { className: 'text-clmuted text-xs font-bold italic' }, `${filteredOrders.length} طلب`)
-            ),
-            e('button', {
-              type: 'button',
-              onClick: exportOrdersCsv,
-              className: 'px-3 py-1.5 rounded-xl bg-clcard border border-clborder2 text-white text-xs font-bold italic'
-            }, '⬇ تصدير للشحن (Excel)')
-          ),
-
-          e('div', { className: 'flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5' },
-            [
-              { k: 'الكل', cnt: orders.length },
-              { k: 'جديد', cnt: orders.filter(o => o.status === 'جديد').length },
-              { k: 'لم يرد', cnt: orders.filter(o => o.status === 'لم يرد').length },
-              { k: 'مؤكد', cnt: orders.filter(o => o.status === 'مؤكد').length },
-              { k: 'تم الشحن', cnt: orders.filter(o => o.status === 'تم الشحن').length },
-              { k: 'تم التوصيل', cnt: orders.filter(o => o.status === 'تم التوصيل').length },
-              { k: 'ملغى', cnt: orders.filter(o => o.status === 'ملغى').length }
-            ].map(tab => e('button', {
-              key: tab.k,
-              type: 'button',
-              onClick: () => setOrderStatusFilter(tab.k),
-              className: `px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap italic transition ${
-                orderStatusFilter === tab.k ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
-              }`
-            }, `${tab.k} ${tab.cnt}`))
-          ),
-
-          e('input', {
-            type: 'text',
-            value: orderSearch,
-            onChange: ev => setOrderSearch(ev.target.value),
-            placeholder: '🔍 ابحث: الهاتف، الاسم، PC-10001...',
-            className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
-          }),
-
-          e('select', {
-            value: orderWilayaFilter,
-            onChange: ev => setOrderWilayaFilter(ev.target.value),
-            className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
-          },
-            e('option', { value: '' }, 'كل الولايات'),
-            Object.keys(safeWilayas).map(w => e('option', { key: w, value: w }, w))
-          ),
-
-          e('div', { className: 'flex gap-1.5 overflow-x-auto hide-scrollbar' },
-            ['اليوم', '7 أيام', '30 يوم', 'الكل'].map(r => e('button', {
-              key: r,
-              type: 'button',
-              onClick: () => setOrderRange(r),
-              className: `px-3.5 py-1 rounded-full text-xs font-black italic ${
-                orderRange === r ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
-              }`
-            }, r))
-          ),
-
-          filteredOrders.length === 0
-            ? e('div', { className: 'carbon-card border border-clborder rounded-2xl p-8 text-center text-clmuted text-xs italic' }, 'لا توجد طلبات.')
-            : e('div', { className: 'space-y-2.5' },
-              filteredOrders.map(o => e('div', {
-                key: o.id,
-                onClick: () => setSelectedOrderId(o.id),
-                className: 'carbon-card border border-clborder hover:border-crimson rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer transition'
-              },
-                e('div', { className: 'flex-1 min-w-0 space-y-1.5' },
-                  e('div', { className: 'flex items-center gap-2' },
-                    e('span', { className: 'px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-black italic' }, o.status),
-                    e('span', { className: 'text-white font-black text-xs num-ltr italic' }, o.code)
-                  ),
-                  e('div', { className: 'text-white font-tajawal font-black text-sm truncate italic' }, o.name),
-                  e('div', { className: 'text-cltext text-xs font-bold truncate italic' }, `${o.brand} ${o.model} • ${o.pkgTitle}`),
-                  e('div', { className: 'text-clmuted text-[11px] truncate italic' }, `${o.wilaya} - ${o.commune} • ${o.date}`),
-                  e('div', { className: 'flex items-center gap-1.5 pt-1', onClick: ev => ev.stopPropagation() },
-                    e('button', {
-                      type: 'button',
-                      onClick: () => onUpdateOrder(o.id, { status: 'مؤكد' }),
-                      className: 'px-3 py-1 rounded-lg cta-fire-red text-white text-[11px] font-black italic'
-                    }, 'مؤكد'),
-                    e('button', {
-                      type: 'button',
-                      onClick: () => onUpdateOrder(o.id, { status: 'لم يرد' }),
-                      className: 'px-3 py-1 rounded-lg bg-clbg2 border border-clborder2 text-white text-[11px] font-bold italic'
-                    }, 'لم يرد'),
-                    e('button', {
-                      type: 'button',
-                      onClick: () => onUpdateOrder(o.id, { status: 'ملغى' }),
-                      className: 'px-3 py-1 rounded-lg bg-clbg2 border border-clborder2 text-clmuted text-[11px] font-bold italic'
-                    }, 'ملغى')
-                  )
-                ),
-                e('div', { className: 'flex flex-col items-end justify-between self-stretch flex-shrink-0', onClick: ev => ev.stopPropagation() },
-                  e('div', { className: 'text-white font-tajawal font-black text-sm num-ltr italic' }, fmt(o.total)),
-                  e('a', {
-                    href: `tel:${o.phone}`,
-                    className: 'w-9 h-9 rounded-xl bg-clbg2 border border-clborder2 flex items-center justify-center text-white text-sm'
-                  }, '📞')
-                )
-              ))
-            )
-        ),
-
-        activeSection === 'abandoned' && e(React.Fragment, null,
-          e('div', { className: 'flex items-center justify-between' },
-            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الطلبات المتروكة'),
-            e('span', { className: 'text-clmuted text-xs font-bold num-ltr' }, abandoned.length)
-          ),
-          e('p', { className: 'text-clmuted text-xs leading-relaxed italic' },
-            'زبائن كتبوا رقم الهاتف ولم يكملوا الطلب. اتصل بهم أو أرسل رسالة ثم حولها إلى طلب.'
-          ),
-          e('div', { className: 'flex gap-1.5' },
-            [
-              { k: 'مفتوحة', l: `مفتوحة (${openAbCount})` },
-              { k: 'تم تحويلها', l: `تم تحويلها (${convAbCount})` },
-              { k: 'الكل', l: `الكل (${abandoned.length})` }
-            ].map(t => e('button', {
-              key: t.k,
-              type: 'button',
-              onClick: () => setAbFilter(t.k),
-              className: `px-3.5 py-1.5 rounded-full text-xs font-black italic ${
-                abFilter === t.k ? 'cta-fire-red text-white' : 'bg-clcard border border-clborder text-clmuted'
-              }`
-            }, t.l))
-          ),
-          e('input', {
-            type: 'text',
-            value: abSearch,
-            onChange: ev => setAbSearch(ev.target.value),
-            placeholder: 'ابحث بالهاتف أو الاسم',
-            className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
-          }),
-          filteredAbandoned.length === 0
-            ? e('div', { className: 'carbon-card border border-clborder rounded-2xl p-8 text-center text-clmuted text-xs italic' }, 'لا توجد طلبات متروكة في هذه القائمة.')
-            : e('div', { className: 'space-y-2.5' },
-              filteredAbandoned.map(ab => e('div', {
-                key: ab.phone,
-                className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2'
-              },
-                e('div', { className: 'flex items-center justify-between gap-2' },
-                  e('div', { className: 'flex items-center gap-2' },
-                    e('span', { className: 'text-white font-black text-sm italic' }, ab.name || 'بدون اسم'),
-                    ab.converted && e('span', { className: 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black italic' }, 'تم التحويل')
-                  ),
-                  e('span', { className: 'text-clmuted text-[11px] num-ltr italic' }, ab.date)
-                ),
-                e('div', { className: 'text-white font-bold text-xs num-ltr italic' }, ab.phone),
-                e('div', { className: 'text-clmuted text-xs italic' },
-                  (ab.brand || ab.model)
-                    ? `${ab.brand} ${ab.model} • ${ab.pkgTitle}${ab.wilaya ? ` • ${ab.wilaya}` : ''}`
-                    : `لم يختر سيارة${ab.wilaya ? ` • ${ab.wilaya}` : ''}`
-                ),
-                e('div', { className: 'flex items-center justify-between gap-2 pt-1' },
-                  e('div', { className: 'flex items-center gap-1.5' },
-                    e('a', {
-                      href: `tel:${ab.phone}`,
-                      className: 'px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
-                    }, '📞 اتصال'),
-                    e('a', {
-                      href: `https://wa.me/213${String(ab.phone || '').replace(/^0/, '')}`,
-                      target: '_blank',
-                      rel: 'noreferrer',
-                      className: 'px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
-                    }, '💬 واتساب'),
-                    !ab.converted && e('button', {
-                      type: 'button',
-                      onClick: () => { onConvertAbandoned(ab); showToast('تم التحويل إلى طلب'); },
-                      className: 'px-3 py-1.5 rounded-xl cta-fire-red text-white text-xs font-black italic'
-                    }, 'تحويل إلى طلب')
-                  ),
-                  e('button', {
-                    type: 'button',
-                    onClick: () => onDeleteAbandoned(ab.phone),
-                    className: 'w-8 h-8 rounded-xl bg-clbg2 border border-clborder2 text-crimson font-black text-xs'
-                  }, '🗑️')
-                )
-              ))
-            )
-        ),
-
-        activeSection === 'catalog' && e(React.Fragment, null,
-          e('div', { className: 'flex items-center justify-between' },
-            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الكتالوج'),
-            e('span', { className: 'text-clmuted text-xs font-bold italic' }, `${brands.length} ماركة`)
-          ),
-          e('p', { className: 'text-clmuted text-xs italic' }, 'كل تعديل يظهر في المتجر مباشرة بعد الحفظ'),
-
-          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-3' },
-            e('button', {
-              type: 'button',
-              onClick: () => setBulkPricesOpen(o => !o),
-              className: 'w-full flex items-center justify-between text-right'
-            },
-              e('div', null,
-                e('div', { className: 'text-white font-black text-sm italic' }, 'نفس السعر لكل السيارات'),
-                e('div', { className: 'text-clmuted text-[11px] italic' }, 'تغيير سعر نوع باقة في كل الموديلات مرة واحدة')
-              ),
-              e('span', { className: 'text-white font-black text-xs' }, bulkPricesOpen ? '▲' : '▼')
-            ),
-            bulkPricesOpen && e('div', { className: 'space-y-2.5 pt-2 border-t border-clborder' },
-              safePackages.map((p, idx) => e('div', { key: p.id, className: 'grid grid-cols-3 gap-2 items-center' },
-                e('span', { className: 'text-white text-xs font-bold italic' }, p.title),
-                e('input', {
-                  type: 'number',
-                  value: p.price,
-                  onChange: ev => {
-                    const next = safePackages.map((item, i) => i === idx ? { ...item, price: ev.target.value } : item);
-                    setDraftSettings({ ...draftSettings, packages: next });
-                  },
-                  className: 'px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
-                }),
-                e('input', {
-                  type: 'number',
-                  value: p.old,
-                  onChange: ev => {
-                    const next = safePackages.map((item, i) => i === idx ? { ...item, old: ev.target.value } : item);
-                    setDraftSettings({ ...draftSettings, packages: next });
-                  },
-                  className: 'px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-clmuted text-xs num-ltr'
-                })
-              )),
-              e('button', {
-                type: 'button',
-                onClick: saveDraftSettings,
-                className: 'w-full py-2.5 rounded-xl cta-fire-red text-white font-black text-xs italic'
-              }, 'حفظ الأسعار')
-            )
-          ),
-
-          e('input', {
-            type: 'text',
-            value: brandSearchAdmin,
-            onChange: ev => setBrandSearchAdmin(ev.target.value),
-            placeholder: 'ابحث عن ماركة',
-            className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
-          }),
-
-          e('div', { className: 'flex gap-2' },
-            e('button', {
-              type: 'button',
-              onClick: () => {
-                const nm = newBrandName.trim();
-                if (!nm) return;
-                if (brands.some(b => b.name.toLowerCase() === nm.toLowerCase())) return;
-                onSaveBrands([{ name: nm, ar: nm, cat: 'suv', active: true, models: ['Standard'] }, ...brands]);
-                setNewBrandName('');
-                showToast(`تمت إضافة ${nm}`);
-              },
-              className: 'px-4 py-2.5 rounded-xl cta-fire-red text-white font-black text-xs whitespace-nowrap italic'
-            }, '+ إضافة'),
             e('input', {
               type: 'text',
-              value: newBrandName,
-              onChange: ev => setNewBrandName(ev.target.value),
-              placeholder: 'اسم ماركة جديدة',
-              className: 'flex-1 px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
-            })
+              value: abSearch,
+              onChange: ev => setAbSearch(ev.target.value),
+              placeholder: 'ابحث بالهاتف أو الاسم',
+              className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
+            }),
+            filteredAbandoned.length === 0
+              ? e('div', { className: 'carbon-card border border-clborder rounded-2xl p-8 text-center text-clmuted text-xs italic' }, 'لا توجد طلبات متروكة في هذه القائمة.')
+              : e('div', { className: 'space-y-2.5' },
+                filteredAbandoned.map(ab => e('div', {
+                  key: ab.phone,
+                  className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2'
+                },
+                  e('div', { className: 'flex items-center justify-between gap-2' },
+                    e('div', { className: 'flex items-center gap-2' },
+                      e('span', { className: 'text-white font-black text-sm italic' }, ab.name || 'بدون اسم'),
+                      ab.converted && e('span', { className: 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-black italic' }, 'تم التحويل')
+                    ),
+                    e('span', { className: 'text-clmuted text-[11px] num-ltr italic' }, ab.date)
+                  ),
+                  e('div', { className: 'text-white font-bold text-xs num-ltr italic' }, ab.phone),
+                  e('div', { className: 'text-clmuted text-xs italic' },
+                    (ab.brand || ab.model)
+                      ? `${ab.brand} ${ab.model} • ${ab.pkgTitle}${ab.wilaya ? ` • ${ab.wilaya}` : ''}`
+                      : `لم يختر سيارة${ab.wilaya ? ` • ${ab.wilaya}` : ''}`
+                  ),
+                  e('div', { className: 'flex items-center justify-between gap-2 pt-1' },
+                    e('div', { className: 'flex items-center gap-1.5' },
+                      e('a', {
+                        href: `tel:${ab.phone}`,
+                        className: 'px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
+                      }, '📞 اتصال'),
+                      e('a', {
+                        href: `https://wa.me/213${String(ab.phone || '').replace(/^0/, '')}`,
+                        target: '_blank',
+                        rel: 'noreferrer',
+                        className: 'px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
+                      }, '💬 واتساب'),
+                      !ab.converted && e('button', {
+                        type: 'button',
+                        onClick: () => { onConvertAbandoned(ab); showToast('تم التحويل إلى طلب'); },
+                        className: 'px-3 py-1.5 rounded-xl cta-fire-red text-white text-xs font-black italic'
+                      }, 'تحويل إلى طلب')
+                    ),
+                    e('button', {
+                      type: 'button',
+                      onClick: () => onDeleteAbandoned(ab.phone),
+                      className: 'w-8 h-8 rounded-xl bg-clbg2 border border-clborder2 text-crimson font-black text-xs'
+                    }, '🗑️')
+                  )
+                ))
+              )
           ),
 
-          e('div', { className: 'space-y-2.5' },
-            brands
-              .filter(b => !brandSearchAdmin.trim() || b.name.toLowerCase().includes(brandSearchAdmin.trim().toLowerCase()))
-              .map(b => {
-                const isExp = expandedBrandName === b.name;
-                const minP = Math.min(...safePackages.map(p => Number(p.price) || 0));
-                return e('div', {
-                  key: b.name,
-                  className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2.5'
-                },
-                  e('div', {
-                    onClick: () => setExpandedBrandName(isExp ? null : b.name),
-                    className: 'flex items-center justify-between gap-3 cursor-pointer'
-                  },
-                    e('div', { className: 'flex items-center gap-2' },
-                      e('span', { className: 'text-clmuted text-xs' }, isExp ? '▼' : '◀'),
-                      b.active === false && e('span', { className: 'px-2.5 py-0.5 rounded-full bg-clbg2 border border-clborder2 text-clmuted text-[10px] font-bold italic' }, 'متوقفة')
-                    ),
-                    e('div', { className: 'flex items-center gap-3' },
-                      e('div', { className: 'text-left' },
-                        e('div', { className: 'text-white font-tajawal font-black text-base num-ltr italic' }, b.name),
-                        e('div', { className: 'text-clmuted text-[11px] italic' }, `${b.models.length} موديل • من ${fmt(minP)} د.ج`)
-                      ),
-                      e('div', { className: 'w-12 h-10 flex items-center justify-center' },
-                        e(BrandEmblem, { name: b.name })
-                      )
-                    )
-                  ),
+          activeSection === 'catalog' && e(React.Fragment, null,
+            e('div', { className: 'flex items-center justify-between' },
+              e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الكتالوج'),
+              e('span', { className: 'text-clmuted text-xs font-bold italic' }, `${brands.length} ماركة`)
+            ),
+            e('p', { className: 'text-clmuted text-xs italic' }, 'كل تعديل يظهر في المتجر مباشرة بعد الحفظ'),
 
-                  isExp && e('div', { className: 'pt-2.5 border-t border-clborder space-y-2.5' },
-                    e('div', { className: 'flex items-center justify-between' },
-                      e('button', {
-                        type: 'button',
-                        onClick: () => {
-                          const next = brands.map(item => item.name === b.name ? { ...item, active: item.active === false ? true : false } : item);
-                          onSaveBrands(next);
-                        },
-                        className: 'px-3 py-1 rounded-lg bg-clbg2 border border-clborder2 text-xs text-gold font-bold italic'
-                      }, b.active === false ? 'تفعيل الماركة' : 'إيقاف الماركة مؤقتاً'),
-                      e('span', { className: 'text-clmuted text-[11px] italic' }, 'الموديلات المتاحة:')
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-3' },
+              e('button', {
+                type: 'button',
+                onClick: () => setBulkPricesOpen(o => !o),
+                className: 'w-full flex items-center justify-between text-right'
+              },
+                e('div', null,
+                  e('div', { className: 'text-white font-black text-sm italic' }, 'نفس السعر لكل السيارات'),
+                  e('div', { className: 'text-clmuted text-[11px] italic' }, 'تغيير سعر نوع باقة في كل الموديلات مرة واحدة')
+                ),
+                e('span', { className: 'text-white font-black text-xs' }, bulkPricesOpen ? '▲' : '▼')
+              ),
+              bulkPricesOpen && e('div', { className: 'space-y-2.5 pt-2 border-t border-clborder' },
+                safePackages.map((p, idx) => e('div', { key: p.id, className: 'grid grid-cols-3 gap-2 items-center' },
+                  e('span', { className: 'text-white text-xs font-bold italic' }, p.title),
+                  e('input', {
+                    type: 'number',
+                    value: p.price,
+                    onChange: ev => {
+                      const next = safePackages.map((item, i) => i === idx ? { ...item, price: ev.target.value } : item);
+                      setDraftSettings({ ...draftSettings, packages: next });
+                    },
+                    className: 'px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+                  }),
+                  e('input', {
+                    type: 'number',
+                    value: p.old,
+                    onChange: ev => {
+                      const next = safePackages.map((item, i) => i === idx ? { ...item, old: ev.target.value } : item);
+                      setDraftSettings({ ...draftSettings, packages: next });
+                    },
+                    className: 'px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-clmuted text-xs num-ltr'
+                  })
+                )),
+                e('button', {
+                  type: 'button',
+                  onClick: saveDraftSettings,
+                  className: 'w-full py-2.5 rounded-xl cta-fire-red text-white font-black text-xs italic'
+                }, 'حفظ الأسعار')
+              )
+            ),
+
+            e('input', {
+              type: 'text',
+              value: brandSearchAdmin,
+              onChange: ev => setBrandSearchAdmin(ev.target.value),
+              placeholder: 'ابحث عن ماركة',
+              className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
+            }),
+
+            e('div', { className: 'flex gap-2' },
+              e('button', {
+                type: 'button',
+                onClick: () => {
+                  const nm = newBrandName.trim();
+                  if (!nm) return;
+                  if (brands.some(b => b.name.toLowerCase() === nm.toLowerCase())) return;
+                  onSaveBrands([{ name: nm, ar: nm, cat: 'suv', active: true, models: ['Standard'] }, ...brands]);
+                  setNewBrandName('');
+                  showToast(`تمت إضافة ${nm}`);
+                },
+                className: 'px-4 py-2.5 rounded-xl cta-fire-red text-white font-black text-xs whitespace-nowrap italic'
+              }, '+ إضافة'),
+              e('input', {
+                type: 'text',
+                value: newBrandName,
+                onChange: ev => setNewBrandName(ev.target.value),
+                placeholder: 'اسم ماركة جديدة',
+                className: 'flex-1 px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
+              })
+            ),
+
+            e('div', { className: 'space-y-2.5' },
+              brands
+                .filter(b => !brandSearchAdmin.trim() || b.name.toLowerCase().includes(brandSearchAdmin.trim().toLowerCase()))
+                .map(b => {
+                  const isExp = expandedBrandName === b.name;
+                  const minP = Math.min(...safePackages.map(p => Number(p.price) || 0));
+                  return e('div', {
+                    key: b.name,
+                    className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2.5'
+                  },
+                    e('div', {
+                      onClick: () => setExpandedBrandName(isExp ? null : b.name),
+                      className: 'flex items-center justify-between gap-3 cursor-pointer'
+                    },
+                      e('div', { className: 'flex items-center gap-2' },
+                        e('span', { className: 'text-clmuted text-xs' }, isExp ? '▼' : '◀'),
+                        b.active === false && e('span', { className: 'px-2.5 py-0.5 rounded-full bg-clbg2 border border-clborder2 text-clmuted text-[10px] font-bold italic' }, 'متوقفة')
+                      ),
+                      e('div', { className: 'flex items-center gap-3' },
+                        e('div', { className: 'text-left' },
+                          e('div', { className: 'text-white font-tajawal font-black text-base num-ltr italic' }, b.name),
+                          e('div', { className: 'text-clmuted text-[11px] italic' }, `${b.models.length} موديل • من ${fmt(minP)} د.ج`)
+                        ),
+                        e('div', { className: 'w-12 h-10 flex items-center justify-center' },
+                          e(BrandEmblem, { name: b.name })
+                        )
+                      )
                     ),
-                    e('div', { className: 'flex gap-2' },
-                      e('input', {
-                        type: 'text',
-                        value: newModelInput,
-                        onChange: ev => setNewModelInput(ev.target.value),
-                        placeholder: 'إضافة موديل جديد...',
-                        className: 'flex-1 px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs'
-                      }),
-                      e('button', {
-                        type: 'button',
-                        onClick: () => {
-                          const m = newModelInput.trim();
-                          if (!m) return;
-                          const next = brands.map(item => item.name === b.name && !item.models.includes(m)
-                            ? { ...item, models: [...item.models, m] }
-                            : item
-                          );
-                          onSaveBrands(next);
-                          setNewModelInput('');
-                          showToast(`تمت إضافة ${m}`);
-                        },
-                        className: 'px-3 py-1.5 rounded-xl grad-gold text-black font-black text-xs italic'
-                      }, 'إضافة')
-                    ),
-                    e('div', { className: 'flex flex-wrap gap-1.5' },
-                      b.models.map(m => e('span', {
-                        key: m,
-                        className: 'px-2.5 py-1 rounded-lg bg-clbg2 border border-clborder2 text-xs text-white flex items-center gap-1.5 italic'
-                      },
-                        m,
+
+                    isExp && e('div', { className: 'pt-2.5 border-t border-clborder space-y-2.5' },
+                      e('div', { className: 'flex items-center justify-between' },
                         e('button', {
                           type: 'button',
                           onClick: () => {
-                            const next = brands.map(item => item.name === b.name ? { ...item, models: item.models.filter(x => x !== m) } : item);
+                            const next = brands.map(item => item.name === b.name ? { ...item, active: item.active === false ? true : false } : item);
                             onSaveBrands(next);
                           },
-                          className: 'text-crimson font-black'
-                        }, '×')
-                      ))
+                          className: 'px-3 py-1 rounded-lg bg-clbg2 border border-clborder2 text-xs text-gold font-bold italic'
+                        }, b.active === false ? 'تفعيل الماركة' : 'إيقاف الماركة مؤقتاً'),
+                        e('span', { className: 'text-clmuted text-[11px] italic' }, 'الموديلات المتاحة:')
+                      ),
+                      e('div', { className: 'flex gap-2' },
+                        e('input', {
+                          type: 'text',
+                          value: newModelInput,
+                          onChange: ev => setNewModelInput(ev.target.value),
+                          placeholder: 'إضافة موديل جديد...',
+                          className: 'flex-1 px-3 py-1.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs'
+                        }),
+                        e('button', {
+                          type: 'button',
+                          onClick: () => {
+                            const m = newModelInput.trim();
+                            if (!m) return;
+                            const next = brands.map(item => item.name === b.name && !item.models.includes(m)
+                              ? { ...item, models: [...item.models, m] }
+                              : item
+                            );
+                            onSaveBrands(next);
+                            setNewModelInput('');
+                            showToast(`تمت إضافة ${m}`);
+                          },
+                          className: 'px-3 py-1.5 rounded-xl grad-gold text-black font-black text-xs italic'
+                        }, 'إضافة')
+                      ),
+                      e('div', { className: 'flex flex-wrap gap-1.5' },
+                        b.models.map(m => e('span', {
+                          key: m,
+                          className: 'px-2.5 py-1 rounded-lg bg-clbg2 border border-clborder2 text-xs text-white flex items-center gap-1.5 italic'
+                        },
+                          m,
+                          e('button', {
+                            type: 'button',
+                            onClick: () => {
+                              const next = brands.map(item => item.name === b.name ? { ...item, models: item.models.filter(x => x !== m) } : item);
+                              onSaveBrands(next);
+                            },
+                            className: 'text-crimson font-black'
+                          }, '×')
+                        ))
+                      )
                     )
-                  )
-                );
-              })
-          )
-        ),
+                  );
+                })
+            )
+          ),
 
-        activeSection === 'media' && e(React.Fragment, null,
-          e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الصور والباقات'),
-          e('p', { className: 'text-clmuted text-xs italic' }, 'ارفع صورك مباشرة من معرض الهاتف لكل باقة وعدّل الأسعار والعناوين.'),
-          safePackages.map((p, idx) => e('div', {
-            key: p.id,
-            className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3'
-          },
-            e('div', { className: 'flex items-center gap-3' },
-              e('img', {
-                src: p.img || makePlaceholderSvg(p.slideLabel || p.title, 'ارفع صورتك من الهاتف'),
-                alt: p.title,
-                className: 'w-20 h-20 rounded-2xl object-contain bg-clbg2 border border-clborder2 flex-shrink-0'
-              }),
-              e('div', { className: 'flex-1 space-y-2' },
-                e('div', { className: 'text-gold font-black text-sm italic' }, p.slideLabel || p.title),
-                e('div', { className: 'flex items-center gap-2 flex-wrap' },
-                  e('label', { className: 'px-3.5 py-2 rounded-xl cta-fire-red text-white font-black text-xs cursor-pointer italic' },
-                    '📷 رفع صورة من الهاتف',
-                    e('input', {
-                      type: 'file',
-                      accept: 'image/*',
-                      className: 'hidden',
-                      onChange: ev => {
-                        const f = ev.target.files && ev.target.files[0];
-                        ev.target.value = '';
-                        handleUploadPkgImage(idx, f);
-                      }
-                    })
-                  ),
-                  p.img && e('button', {
-                    type: 'button',
-                    onClick: () => clearPkgImage(idx),
-                    className: 'px-2.5 py-2 rounded-xl bg-clbg2 border border-clborder2 text-crimson text-xs font-bold italic'
-                  }, 'حذف الصورة')
+          activeSection === 'media' && e(React.Fragment, null,
+            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الصور والباقات'),
+            e('p', { className: 'text-clmuted text-xs italic' }, 'ارفع صورك مباشرة من معرض الهاتف لكل باقة وعدّل الأسعار والعناوين.'),
+            safePackages.map((p, idx) => e('div', {
+              key: p.id,
+              className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3'
+            },
+              e('div', { className: 'flex items-center gap-3' },
+                e('img', {
+                  src: p.img || makePlaceholderSvg(p.slideLabel || p.title, 'ارفع صورتك من الهاتف'),
+                  alt: p.title,
+                  className: 'w-20 h-20 rounded-2xl object-contain bg-clbg2 border border-clborder2 flex-shrink-0'
+                }),
+                e('div', { className: 'flex-1 space-y-2' },
+                  e('div', { className: 'text-gold font-black text-sm italic' }, p.slideLabel || p.title),
+                  e('div', { className: 'flex items-center gap-2 flex-wrap' },
+                    e('label', { className: 'px-3.5 py-2 rounded-xl cta-fire-red text-white font-black text-xs cursor-pointer italic' },
+                      '📷 رفع صورة من الهاتف',
+                      e('input', {
+                        type: 'file',
+                        accept: 'image/*',
+                        className: 'hidden',
+                        onChange: ev => {
+                          const f = ev.target.files && ev.target.files[0];
+                          ev.target.value = '';
+                          handleUploadPkgImage(idx, f);
+                        }
+                      })
+                    ),
+                    p.img && e('button', {
+                      type: 'button',
+                      onClick: () => clearPkgImage(idx),
+                      className: 'px-2.5 py-2 rounded-xl bg-clbg2 border border-clborder2 text-crimson text-xs font-bold italic'
+                    }, 'حذف الصورة')
+                  )
+                )
+              ),
+              e('div', { className: 'grid grid-cols-2 gap-2' },
+                e('div', null,
+                  e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'اسم الباقة'),
+                  e('input', {
+                    type: 'text',
+                    value: p.title,
+                    onChange: ev => {
+                      const next = safePackages.map((item, i) => i === idx ? { ...item, title: ev.target.value } : item);
+                      setDraftSettings({ ...draftSettings, packages: next });
+                    },
+                    className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
+                  })
+                ),
+                e('div', null,
+                  e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'الشارة'),
+                  e('input', {
+                    type: 'text',
+                    value: p.badge || '',
+                    onChange: ev => {
+                      const next = safePackages.map((item, i) => i === idx ? { ...item, badge: ev.target.value } : item);
+                      setDraftSettings({ ...draftSettings, packages: next });
+                    },
+                    className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
+                  })
+                ),
+                e('div', null,
+                  e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'السعر الحالي (د.ج)'),
+                  e('input', {
+                    type: 'number',
+                    value: p.price,
+                    onChange: ev => {
+                      const next = safePackages.map((item, i) => i === idx ? { ...item, price: ev.target.value } : item);
+                      setDraftSettings({ ...draftSettings, packages: next });
+                    },
+                    className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold num-ltr'
+                  })
+                ),
+                e('div', null,
+                  e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'السعر قبل التخفيض (د.ج)'),
+                  e('input', {
+                    type: 'number',
+                    value: p.old,
+                    onChange: ev => {
+                      const next = safePackages.map((item, i) => i === idx ? { ...item, old: ev.target.value } : item);
+                      setDraftSettings({ ...draftSettings, packages: next });
+                    },
+                    className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold num-ltr'
+                  })
                 )
               )
+            )),
+            e('button', {
+              type: 'button',
+              onClick: saveDraftSettings,
+              className: 'w-full py-3.5 rounded-xl cta-fire-red text-white font-black text-sm italic'
+            }, 'حفظ الصور والأسعار')
+          ),
+
+          activeSection === 'delivery' && e(React.Fragment, null,
+            e('div', { className: 'flex items-center justify-between' },
+              e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'أسعار التوصيل'),
+              e('button', {
+                type: 'button',
+                onClick: saveDraftSettings,
+                className: 'px-4 py-2 rounded-xl cta-fire-red text-white font-black text-xs italic'
+              }, 'حفظ التوصيل')
             ),
-            e('div', { className: 'grid grid-cols-2 gap-2' },
-              e('div', null,
-                e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'اسم الباقة'),
-                e('input', {
-                  type: 'text',
-                  value: p.title,
-                  onChange: ev => {
-                    const next = safePackages.map((item, i) => i === idx ? { ...item, title: ev.target.value } : item);
-                    setDraftSettings({ ...draftSettings, packages: next });
-                  },
-                  className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
-                })
-              ),
-              e('div', null,
-                e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'الشارة'),
-                e('input', {
-                  type: 'text',
-                  value: p.badge || '',
-                  onChange: ev => {
-                    const next = safePackages.map((item, i) => i === idx ? { ...item, badge: ev.target.value } : item);
-                    setDraftSettings({ ...draftSettings, packages: next });
-                  },
-                  className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
-                })
-              ),
-              e('div', null,
-                e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'السعر الحالي (د.ج)'),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2' },
+              Object.keys(safeWilayas).map(wKey => e('div', {
+                key: wKey,
+                className: 'flex items-center justify-between gap-2 py-1 border-b border-clborder/40 text-xs'
+              },
+                e('span', { className: 'text-white font-bold italic' }, wKey),
                 e('input', {
                   type: 'number',
-                  value: p.price,
+                  value: safeWilayas[wKey] === null ? '' : safeWilayas[wKey],
+                  placeholder: 'غير متوفر',
                   onChange: ev => {
-                    const next = safePackages.map((item, i) => i === idx ? { ...item, price: ev.target.value } : item);
-                    setDraftSettings({ ...draftSettings, packages: next });
+                    const val = ev.target.value === '' ? null : Math.max(0, Number(ev.target.value) || 0);
+                    setDraftSettings({ ...draftSettings, wilayas: { ...safeWilayas, [wKey]: val } });
                   },
-                  className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold num-ltr'
+                  className: 'w-28 px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
                 })
-              ),
-              e('div', null,
-                e('label', { className: 'block text-[10px] text-clmuted mb-1 italic' }, 'السعر قبل التخفيض (د.ج)'),
+              ))
+            )
+          ),
+
+          activeSection === 'coupons' && e(React.Fragment, null,
+            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الكوبونات'),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+              e('div', { className: 'flex gap-2' },
+                e('input', {
+                  type: 'text',
+                  value: newCouponCode,
+                  onChange: ev => setNewCouponCode(ev.target.value),
+                  placeholder: 'كود التخفيض (مثال: VIP20)',
+                  className: 'flex-1 px-3 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs uppercase'
+                }),
                 e('input', {
                   type: 'number',
-                  value: p.old,
-                  onChange: ev => {
-                    const next = safePackages.map((item, i) => i === idx ? { ...item, old: ev.target.value } : item);
-                    setDraftSettings({ ...draftSettings, packages: next });
+                  value: newCouponPct,
+                  onChange: ev => setNewCouponPct(ev.target.value),
+                  className: 'w-20 px-2.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+                }),
+                e('button', {
+                  type: 'button',
+                  onClick: () => {
+                    const code = newCouponCode.trim().toUpperCase();
+                    const pct = Math.max(1, Math.min(80, Number(newCouponPct) || 0));
+                    if (!code) return;
+                    const nextCoupons = [...safeCoupons.filter(c => c.code.toUpperCase() !== code), { code, pct }];
+                    const next = { ...draftSettings, coupons: nextCoupons };
+                    setDraftSettings(next);
+                    onSaveSettings(next);
+                    setNewCouponCode('');
+                    showToast('تمت إضافة الكوبون');
                   },
-                  className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold num-ltr'
-                })
+                  className: 'px-4 py-2.5 rounded-xl cta-fire-red text-white font-black text-xs italic'
+                }, 'إضافة')
+              ),
+              e('div', { className: 'space-y-2' },
+                safeCoupons.map(c => e('div', {
+                  key: c.code,
+                  className: 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder'
+                },
+                  e('span', { className: 'text-gold font-black text-xs num-ltr italic' }, `${c.code} (-${c.pct}%)`),
+                  e('button', {
+                    type: 'button',
+                    onClick: () => {
+                      const next = { ...draftSettings, coupons: safeCoupons.filter(x => x.code !== c.code) };
+                      setDraftSettings(next);
+                      onSaveSettings(next);
+                    },
+                    className: 'text-crimson font-black text-xs italic'
+                  }, 'حذف')
+                ))
               )
             )
-          )),
-          e('button', {
-            type: 'button',
-            onClick: saveDraftSettings,
-            className: 'w-full py-3.5 rounded-xl cta-fire-red text-white font-black text-sm italic'
-          }, 'حفظ الصور والأسعار')
-        ),
-
-        activeSection === 'delivery' && e(React.Fragment, null,
-          e('div', { className: 'flex items-center justify-between' },
-            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'أسعار التوصيل'),
-            e('button', {
-              type: 'button',
-              onClick: saveDraftSettings,
-              className: 'px-4 py-2 rounded-xl cta-fire-red text-white font-black text-xs italic'
-            }, 'حفظ التوصيل')
           ),
-          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2' },
-            Object.keys(safeWilayas).map(wKey => e('div', {
-              key: wKey,
-              className: 'flex items-center justify-between gap-2 py-1 border-b border-clborder/40 text-xs'
-            },
-              e('span', { className: 'text-white font-bold italic' }, wKey),
-              e('input', {
-                type: 'number',
-                value: safeWilayas[wKey] === null ? '' : safeWilayas[wKey],
-                placeholder: 'غير متوفر',
-                onChange: ev => {
-                  const val = ev.target.value === '' ? null : Math.max(0, Number(ev.target.value) || 0);
-                  setDraftSettings({ ...draftSettings, wilayas: { ...safeWilayas, [wKey]: val } });
-                },
-                className: 'w-28 px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
-              })
-            ))
-          )
-        ),
 
-        activeSection === 'coupons' && e(React.Fragment, null,
-          e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الكوبونات'),
-          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
-            e('div', { className: 'flex gap-2' },
-              e('input', {
-                type: 'text',
-                value: newCouponCode,
-                onChange: ev => setNewCouponCode(ev.target.value),
-                placeholder: 'كود التخفيض (مثال: VIP20)',
-                className: 'flex-1 px-3 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs uppercase'
-              }),
-              e('input', {
-                type: 'number',
-                value: newCouponPct,
-                onChange: ev => setNewCouponPct(ev.target.value),
-                className: 'w-20 px-2.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
-              }),
-              e('button', {
-                type: 'button',
-                onClick: () => {
-                  const code = newCouponCode.trim().toUpperCase();
-                  const pct = Math.max(1, Math.min(80, Number(newCouponPct) || 0));
-                  if (!code) return;
-                  const nextCoupons = [...safeCoupons.filter(c => c.code.toUpperCase() !== code), { code, pct }];
-                  const next = { ...draftSettings, coupons: nextCoupons };
-                  setDraftSettings(next);
-                  onSaveSettings(next);
-                  setNewCouponCode('');
-                  showToast('تمت إضافة الكوبون');
-                },
-                className: 'px-4 py-2.5 rounded-xl cta-fire-red text-white font-black text-xs italic'
-              }, 'إضافة')
-            ),
-            e('div', { className: 'space-y-2' },
-              safeCoupons.map(c => e('div', {
-                key: c.code,
-                className: 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder'
-              },
-                e('span', { className: 'text-gold font-black text-xs num-ltr italic' }, `${c.code} (-${c.pct}%)`),
+          activeSection === 'blocked' && e(React.Fragment, null,
+            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الأرقام المحظورة'),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+              e('div', { className: 'flex gap-2' },
+                e('input', {
+                  type: 'tel',
+                  value: newBlockedPhone,
+                  onChange: ev => setNewBlockedPhone(ev.target.value.replace(/\D/g, '').slice(0, 10)),
+                  placeholder: '0550123456',
+                  className: 'flex-1 px-3 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+                }),
                 e('button', {
                   type: 'button',
                   onClick: () => {
-                    const next = { ...draftSettings, coupons: safeCoupons.filter(x => x.code !== c.code) };
+                    if (newBlockedPhone.length < 9) return;
+                    const list = Array.from(new Set([...safeBlocked, newBlockedPhone]));
+                    const next = { ...draftSettings, blockedPhones: list };
                     setDraftSettings(next);
                     onSaveSettings(next);
+                    setNewBlockedPhone('');
+                    showToast('تم حظر الرقم');
                   },
-                  className: 'text-crimson font-black text-xs italic'
-                }, 'حذف')
-              ))
+                  className: 'px-4 py-2.5 rounded-xl cta-fire-red text-white font-black text-xs italic'
+                }, 'حظر')
+              ),
+              safeBlocked.length === 0
+                ? e('div', { className: 'text-clmuted text-xs italic' }, 'لا توجد أرقام محظورة.')
+                : safeBlocked.map(ph => e('div', {
+                  key: ph,
+                  className: 'flex items-center justify-between px-3 py-2 rounded-xl bg-clbg2 border border-clborder text-xs'
+                },
+                  e('span', { className: 'text-white font-bold num-ltr' }, ph),
+                  e('button', {
+                    type: 'button',
+                    onClick: () => {
+                      const next = { ...draftSettings, blockedPhones: safeBlocked.filter(x => x !== ph) };
+                      setDraftSettings(next);
+                      onSaveSettings(next);
+                    },
+                    className: 'text-crimson font-bold italic'
+                  }, 'إلغاء الحظر')
+                ))
             )
-          )
-        ),
+          ),
 
-        activeSection === 'blocked' && e(React.Fragment, null,
-          e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الأرقام المحظورة'),
-          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
-            e('div', { className: 'flex gap-2' },
-              e('input', {
-                type: 'tel',
-                value: newBlockedPhone,
-                onChange: ev => setNewBlockedPhone(ev.target.value.replace(/\D/g, '').slice(0, 10)),
-                placeholder: '0550123456',
-                className: 'flex-1 px-3 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
-              }),
+          activeSection === 'settings' && e(React.Fragment, null,
+            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الإعدادات'),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+              e('div', null,
+                e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'عنوان الواجهة الرئيسي'),
+                e('input', {
+                  type: 'text',
+                  value: draftSettings.heroHeadline || '',
+                  onChange: ev => setDraftSettings({ ...draftSettings, heroHeadline: ev.target.value }),
+                  className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs italic'
+                })
+              ),
+              e('div', null,
+                e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'رقم الهاتف المعروض في الموقع'),
+                e('input', {
+                  type: 'text',
+                  value: draftSettings.supportPhone || '',
+                  onChange: ev => setDraftSettings({ ...draftSettings, supportPhone: ev.target.value }),
+                  className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+                })
+              ),
+              e('div', null,
+                e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'رقم واتساب (213...)'),
+                e('input', {
+                  type: 'text',
+                  value: draftSettings.whatsappPhone || '',
+                  onChange: ev => setDraftSettings({ ...draftSettings, whatsappPhone: ev.target.value }),
+                  className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
+                })
+              ),
+              e('div', null,
+                e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'كلمة سر الإدارة'),
+                e('input', {
+                  type: 'text',
+                  value: draftSettings.adminPass || '',
+                  onChange: ev => setDraftSettings({ ...draftSettings, adminPass: ev.target.value }),
+                  className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs'
+                })
+              ),
+              e('button', {
+                type: 'button',
+                onClick: saveDraftSettings,
+                className: 'w-full py-3 rounded-xl cta-fire-red text-white font-black text-xs italic'
+              }, 'حفظ الإعدادات')
+            )
+          ),
+
+          activeSection === 'backup' && e(React.Fragment, null,
+            e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'النسخ الاحتياطي'),
+            e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
+              e('p', { className: 'text-clmuted text-xs leading-relaxed italic' },
+                'حمّل نسخة احتياطية كاملة (JSON) تشمل الطلبات، المتروكة، الصور، الأسعار، والماركات.'
+              ),
               e('button', {
                 type: 'button',
                 onClick: () => {
-                  if (newBlockedPhone.length < 9) return;
-                  const list = Array.from(new Set([...safeBlocked, newBlockedPhone]));
-                  const next = { ...draftSettings, blockedPhones: list };
-                  setDraftSettings(next);
-                  onSaveSettings(next);
-                  setNewBlockedPhone('');
-                  showToast('تم حظر الرقم');
+                  const payload = JSON.stringify({ orders, abandoned, settings, brands }, null, 2);
+                  const blob = new Blob([payload], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'primecabin-dz-backup.json';
+                  a.click();
+                  URL.revokeObjectURL(url);
                 },
-                className: 'px-4 py-2.5 rounded-xl cta-fire-red text-white font-black text-xs italic'
-              }, 'حظر')
-            ),
-            safeBlocked.length === 0
-              ? e('div', { className: 'text-clmuted text-xs italic' }, 'لا توجد أرقام محظورة.')
-              : safeBlocked.map(ph => e('div', {
-                key: ph,
-                className: 'flex items-center justify-between px-3 py-2 rounded-xl bg-clbg2 border border-clborder text-xs'
-              },
-                e('span', { className: 'text-white font-bold num-ltr' }, ph),
-                e('button', {
-                  type: 'button',
-                  onClick: () => {
-                    const next = { ...draftSettings, blockedPhones: safeBlocked.filter(x => x !== ph) };
-                    setDraftSettings(next);
-                    onSaveSettings(next);
-                  },
-                  className: 'text-crimson font-bold italic'
-                }, 'إلغاء الحظر')
-              ))
-          )
-        ),
-
-        activeSection === 'settings' && e(React.Fragment, null,
-          e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الإعدادات'),
-          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
-            e('div', null,
-              e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'عنوان الواجهة الرئيسي'),
-              e('input', {
-                type: 'text',
-                value: draftSettings.heroHeadline || '',
-                onChange: ev => setDraftSettings({ ...draftSettings, heroHeadline: ev.target.value }),
-                className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs italic'
-              })
-            ),
-            e('div', null,
-              e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'رقم الهاتف المعروض في الموقع'),
-              e('input', {
-                type: 'text',
-                value: draftSettings.supportPhone || '',
-                onChange: ev => setDraftSettings({ ...draftSettings, supportPhone: ev.target.value }),
-                className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
-              })
-            ),
-            e('div', null,
-              e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'رقم واتساب (213...)'),
-              e('input', {
-                type: 'text',
-                value: draftSettings.whatsappPhone || '',
-                onChange: ev => setDraftSettings({ ...draftSettings, whatsappPhone: ev.target.value }),
-                className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
-              })
-            ),
-            e('div', null,
-              e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'كلمة سر الإدارة'),
-              e('input', {
-                type: 'text',
-                value: draftSettings.adminPass || '',
-                onChange: ev => setDraftSettings({ ...draftSettings, adminPass: ev.target.value }),
-                className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs'
-              })
-            ),
-            e('button', {
-              type: 'button',
-              onClick: saveDraftSettings,
-              className: 'w-full py-3 rounded-xl cta-fire-red text-white font-black text-xs italic'
-            }, 'حفظ الإعدادات')
-          )
-        ),
-
-        activeSection === 'backup' && e(React.Fragment, null,
-          e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'النسخ الاحتياطي'),
-          e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
-            e('p', { className: 'text-clmuted text-xs leading-relaxed italic' },
-              'حمّل نسخة احتياطية كاملة (JSON) تشمل الطلبات، المتروكة، الصور، الأسعار، والماركات.'
-            ),
-            e('button', {
-              type: 'button',
-              onClick: () => {
-                const payload = JSON.stringify({ orders, abandoned, settings, brands }, null, 2);
-                const blob = new Blob([payload], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'primecabin-dz-backup.json';
-                a.click();
-                URL.revokeObjectURL(url);
-              },
-              className: 'w-full py-3 rounded-xl cta-fire-red text-white font-black text-xs italic'
-            }, '⬇ تحميل نسخة احتياطية (JSON)'),
-            e('button', {
-              type: 'button',
-              onClick: onClose,
-              className: 'w-full py-3 rounded-xl bg-clbg2 border border-clborder2 text-white font-black text-xs italic'
-            }, 'العودة إلى واجهة المتجر')
+                className: 'w-full py-3 rounded-xl cta-fire-red text-white font-black text-xs italic'
+              }, '⬇ تحميل نسخة احتياطية (JSON)'),
+              e('button', {
+                type: 'button',
+                onClick: onClose,
+                className: 'w-full py-3 rounded-xl bg-clbg2 border border-clborder2 text-white font-black text-xs italic'
+              }, 'العودة إلى واجهة المتجر')
+            )
           )
         )
       ),
 
       e('nav', {
-        className: 'fixed bottom-0 inset-x-0 z-[60] bg-clbg2/95 backdrop-blur-md border-t border-clborder px-2 py-2'
+        className: 'fixed-bottom-bar z-[70] bg-clbg2 border-t border-clborder px-2 pt-2'
       },
         e('div', { className: 'max-w-2xl mx-auto grid grid-cols-5 gap-1 text-center' },
           [
@@ -2394,11 +2405,11 @@
 
       moreDrawerOpen && e('div', {
         onClick: () => setMoreDrawerOpen(false),
-        className: 'fixed inset-0 z-[65] bg-black/80 backdrop-blur-sm flex items-end justify-center p-3 pb-20 fade-in'
+        className: 'fixed inset-0 z-[72] bg-black/80 flex items-end justify-center p-3 pb-24'
       },
         e('div', {
           onClick: ev => ev.stopPropagation(),
-          className: 'w-full max-w-md carbon-card border border-clborder2 rounded-3xl p-4 space-y-2.5 shadow-2xl max-h-[78vh] overflow-y-auto'
+          className: 'w-full max-w-md carbon-card border border-clborder2 rounded-3xl p-4 space-y-2.5 shadow-2xl max-h-[75vh] overflow-y-auto'
         },
           e('div', { className: 'flex items-center justify-between pb-1' },
             e('span', { className: 'text-white font-tajawal font-black text-base italic' }, 'كل الأقسام'),
@@ -2543,7 +2554,7 @@
       `طلب جديد ${settings.brandEn} #${order.code}\nالاسم: ${order.name}\nالهاتف: +213${order.phone}\nالسيارة: ${order.brand} - ${order.model}\nالباقة: ${order.pkgTitle} (x${order.qty})\nالولاية: ${order.wilaya} - ${order.commune}\nالتوصيل: ${order.delType === 'home' ? 'للمنزل' : 'للمكتب'}\nالمجموع: ${fmt(order.total)} د.ج`
     );
 
-    return e('div', { className: 'fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 fade-in' },
+    return e('div', { className: 'fixed inset-0 z-[75] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 fade-in' },
       e('div', { className: 'carbon-card border border-crimson/60 rounded-3xl p-5 max-w-sm w-full text-center space-y-3 glow-crimson' },
         e('div', { className: 'w-16 h-16 rounded-full grad-crimson mx-auto flex items-center justify-center text-white font-black text-2xl glow-crimson' }, '✓'),
         e('h3', { className: 'font-tajawal font-black text-white text-xl italic' }, 'تم تسجيل طلبك بنجاح!'),
