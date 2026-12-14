@@ -114,28 +114,36 @@
 
 <script>
 (function() {
+  if (!window.React || !window.ReactDOM) {
+    document.getElementById('root').innerHTML =
+      '<div style="padding:24px;color:#F8FAFC;font-family:Cairo,sans-serif;text-align:center;">تعذر تحميل مكتبة العرض. يرجى التحقق من الاتصال بالإنترنت وإعادة تحميل الصفحة.</div>';
+    return;
+  }
+
   const e = React.createElement;
   const { useState, useEffect, useRef, useMemo } = React;
 
   const STORAGE_KEYS = {
-    orders: "primecabin_dz_orders_v3",
-    abandoned: "primecabin_dz_abandoned_v3",
-    settings: "primecabin_dz_settings_v3",
-    brands: "primecabin_dz_brands_v3"
+    orders: "primecabin_dz_orders_v4",
+    abandoned: "primecabin_dz_abandoned_v4",
+    settings: "primecabin_dz_settings_v4",
+    brands: "primecabin_dz_brands_v4"
   };
 
   function makePlaceholderSvg(title, sub) {
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='640' height='420' viewBox='0 0 640 420'>
+    const safeTitle = String(title || '').replace(/[<>&"']/g, '');
+    const safeSub = String(sub || '').replace(/[<>&"']/g, '');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
       <defs>
-        <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
-          <stop offset='0%' stop-color='#0C0E12'/>
-          <stop offset='100%' stop-color='#050608'/>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0C0E12"/>
+          <stop offset="100%" stop-color="#050608"/>
         </linearGradient>
       </defs>
-      <rect width='640' height='420' rx='28' fill='url(#g)' stroke='#1D222B' stroke-width='2'/>
-      <text x='320' y='175' font-family='Cairo,sans-serif' font-weight='900' font-size='26' fill='#FF2A1A' text-anchor='middle'>PRIME CABIN DZ • 7D</text>
-      <text x='320' y='220' font-family='Cairo,sans-serif' font-weight='800' font-size='22' fill='#F8FAFC' text-anchor='middle'>${title}</text>
-      <text x='320' y='262' font-family='Cairo,sans-serif' font-weight='700' font-size='15' fill='#FBBF24' text-anchor='middle'>${sub}</text>
+      <rect width="640" height="400" rx="28" fill="url(#bg)" stroke="#1D222B" stroke-width="2"/>
+      <text x="320" y="165" font-family="Cairo,sans-serif" font-weight="900" font-size="24" fill="#FF2A1A" text-anchor="middle">PRIME CABIN DZ • 7D</text>
+      <text x="320" y="210" font-family="Cairo,sans-serif" font-weight="800" font-size="22" fill="#F8FAFC" text-anchor="middle">${safeTitle}</text>
+      <text x="320" y="252" font-family="Cairo,sans-serif" font-weight="700" font-size="15" fill="#FBBF24" text-anchor="middle">${safeSub}</text>
     </svg>`;
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   }
@@ -307,30 +315,70 @@
     }
   }
 
-  function compressImageFile(file, maxW = 900, quality = 0.8) {
+  function compressImageFile(file, maxW = 860, quality = 0.78) {
     return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const scale = img.width > maxW ? (maxW / img.width) : 1;
-          const w = Math.round(img.width * scale);
-          const h = Math.round(img.height * scale);
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL('image/jpeg', quality));
+      try {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const scale = img.width > maxW ? (maxW / img.width) : 1;
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              if (ctx) {
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+                return;
+              }
+            } catch (_) {}
+            resolve(String(reader.result || ''));
+          };
+          img.onerror = () => resolve(String(reader.result || ''));
+          img.src = String(reader.result || '');
         };
-        img.onerror = () => resolve(String(reader.result));
-        img.src = String(reader.result);
-      };
-      reader.readAsDataURL(file);
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      } catch (_) {
+        resolve('');
+      }
     });
   }
 
-  const fmt = n => Number(n || 0).toLocaleString('en-US').replace(/,/g,' ');
+  class ErrorBoundary extends React.Component {
+    constructor(props) {
+      super(props);
+      this.state = { hasError: false, errText: '' };
+    }
+    static getDerivedStateFromError(error) {
+      return { hasError: true, errText: (error && error.message) || 'حدث خطأ أثناء العرض' };
+    }
+    render() {
+      if (this.state.hasError) {
+        return e('div', { className: 'min-h-screen bg-clbg text-cltext flex items-center justify-center p-5' },
+          e('div', { className: 'max-w-sm w-full carbon-card border border-crimson/60 rounded-3xl p-5 text-center space-y-3' },
+            e('div', { className: 'text-crimson font-black text-lg italic' }, 'تنبيه عرض الصفحة'),
+            e('div', { className: 'text-clmuted text-xs italic' }, this.state.errText),
+            e('button', {
+              type: 'button',
+              onClick: () => {
+                this.setState({ hasError: false, errText: '' });
+                window.location.reload();
+              },
+              className: 'w-full py-3 rounded-xl cta-fire-red text-white font-black text-xs italic'
+            }, 'إعادة تحميل الموقع')
+          )
+        );
+      }
+      return this.props.children;
+    }
+  }
+
+  const fmt = n => Number(n || 0).toLocaleString('en-US').replace(/,/g, ' ');
   const priceTag = n => e('span', { className: 'num-ltr italic font-tajawal font-black' }, `${fmt(n)} د.ج`);
 
   function formatOrderStamp() {
@@ -487,14 +535,15 @@
   }
 
   function HeroSection({ settings, onStart }) {
-    const slides = useMemo(() => settings.packages.map(p => ({
+    const pkgs = (settings.packages && settings.packages.length) ? settings.packages : DEFAULT_SETTINGS.packages;
+    const slides = useMemo(() => pkgs.map(p => ({
       id: p.id,
       label: p.slideLabel || p.title,
       tag: p.title,
       price: p.price,
       oldPrice: p.old,
-      img: p.img || makePlaceholderSvg(p.slideLabel || p.title, p.title)
-    })), [settings.packages]);
+      img: p.img || makePlaceholderSvg(p.slideLabel || p.title, 'ارفع صورتك من لوحة التحكم')
+    })), [pkgs]);
 
     const total = slides.length;
     const loopSlides = useMemo(() => [slides[total - 1], ...slides, slides[0]], [slides, total]);
@@ -628,7 +677,7 @@
               src: slide.img,
               alt: slide.label,
               draggable: false,
-              className: 'w-full max-h-[470px] object-contain pointer-events-none rounded-2xl',
+              className: 'w-full max-h-[420px] object-contain pointer-events-none rounded-2xl',
               onError: ev => {
                 const fb = makePlaceholderSvg(slide.label, slide.tag);
                 if (ev.target.src !== fb) ev.target.src = fb;
@@ -699,9 +748,9 @@
   }
 
   function OrderConfigurator({ settings, brands, onSubmitOrder, onTrackAbandoned }) {
-    const packages = settings.packages;
-    const coupons = settings.coupons;
-    const wilayas = settings.wilayas;
+    const packages = (settings.packages && settings.packages.length) ? settings.packages : DEFAULT_SETTINGS.packages;
+    const coupons = settings.coupons || [];
+    const wilayas = settings.wilayas || DEFAULT_SETTINGS.wilayas;
     const activeBrands = useMemo(() => brands.filter(b => b.active !== false), [brands]);
 
     const [brand, setBrand] = useState(null);
@@ -747,7 +796,7 @@
       return activeBrands.filter(b => {
         if (cat !== 'all' && b.cat !== cat) return false;
         if (!q) return true;
-        return b.name.toLowerCase().includes(q) || b.ar.includes(q) || b.models.some(m => m.toLowerCase().includes(q));
+        return b.name.toLowerCase().includes(q) || (b.ar || '').includes(q) || (b.models || []).some(m => m.toLowerCase().includes(q));
       });
     }, [activeBrands, search, cat]);
 
@@ -1134,8 +1183,7 @@
         note: note.trim(),
         stamp: formatOrderStamp()
       };
-      const nextLogs = [entry, ...(order.logs || [])];
-      onUpdateOrder(order.id, { status: nextStatus, logs: nextLogs });
+      onUpdateOrder(order.id, { status: nextStatus, logs: [entry, ...(order.logs || [])] });
       setNote('');
     };
 
@@ -1282,32 +1330,25 @@
     const [passInput, setPassInput] = useState('');
     const [passErr, setPassErr] = useState('');
 
-    // Bottom tabs: home, orders, abandoned, catalog, media, delivery, coupons, blocked, settings, backup
     const [activeSection, setActiveSection] = useState('home');
     const [moreDrawerOpen, setMoreDrawerOpen] = useState(false);
 
-    // Home filters
     const [homeRange, setHomeRange] = useState('7d');
-
-    // Orders filters
     const [orderStatusFilter, setOrderStatusFilter] = useState('الكل');
     const [orderSearch, setOrderSearch] = useState('');
     const [orderWilayaFilter, setOrderWilayaFilter] = useState('');
     const [orderRange, setOrderRange] = useState('الكل');
     const [selectedOrderId, setSelectedOrderId] = useState(null);
 
-    // Abandoned filters
     const [abFilter, setAbFilter] = useState('مفتوحة');
     const [abSearch, setAbSearch] = useState('');
 
-    // Catalog states
     const [bulkPricesOpen, setBulkPricesOpen] = useState(false);
     const [brandSearchAdmin, setBrandSearchAdmin] = useState('');
     const [newBrandName, setNewBrandName] = useState('');
     const [expandedBrandName, setExpandedBrandName] = useState(null);
     const [newModelInput, setNewModelInput] = useState('');
 
-    // Settings / Coupons / Blocked states
     const [draftSettings, setDraftSettings] = useState(settings);
     const [newCouponCode, setNewCouponCode] = useState('');
     const [newCouponPct, setNewCouponPct] = useState('15');
@@ -1317,6 +1358,29 @@
     useEffect(() => {
       setDraftSettings(settings);
     }, [settings]);
+
+    const nowTs = Date.now();
+    const filterByDays = (ts, range) => {
+      if (!ts || range === 'الكل') return true;
+      const diff = nowTs - ts;
+      if (range === 'today' || range === 'اليوم') return diff <= 24 * 3600 * 1000;
+      if (range === '7d' || range === '7 أيام') return diff <= 7 * 24 * 3600 * 1000;
+      if (range === '30d' || range === '30 يوم') return diff <= 30 * 24 * 3600 * 1000;
+      return true;
+    };
+
+    const dailyBars = useMemo(() => {
+      const days = [];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(nowTs - i * 24 * 3600 * 1000);
+        const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const start = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const end = start + 24 * 3600 * 1000;
+        const count = orders.filter(o => o.ts >= start && o.ts < end).length;
+        days.push({ label, count });
+      }
+      return days;
+    }, [orders, nowTs]);
 
     if (!open) return null;
 
@@ -1335,16 +1399,12 @@
       }
     };
 
-    // Computed stats
-    const nowTs = Date.now();
-    const filterByDays = (ts, range) => {
-      if (!ts || range === 'الكل') return true;
-      const diff = nowTs - ts;
-      if (range === 'today' || range === 'اليوم') return diff <= 24 * 3600 * 1000;
-      if (range === '7d' || range === '7 أيام') return diff <= 7 * 24 * 3600 * 1000;
-      if (range === '30d' || range === '30 يوم') return diff <= 30 * 24 * 3600 * 1000;
-      return true;
-    };
+    const safePackages = (draftSettings.packages && draftSettings.packages.length)
+      ? draftSettings.packages
+      : DEFAULT_SETTINGS.packages;
+    const safeWilayas = draftSettings.wilayas || DEFAULT_SETTINGS.wilayas;
+    const safeCoupons = draftSettings.coupons || [];
+    const safeBlocked = draftSettings.blockedPhones || [];
 
     const homeOrders = orders.filter(o => filterByDays(o.ts, homeRange));
     const newWaitingCount = orders.filter(o => o.status === 'جديد').length;
@@ -1365,43 +1425,21 @@
     const upsellCount = validOrders.filter(o => (o.pkgTitle || '').includes('أمام')).length;
     const upsellPct = validOrders.length ? ((upsellCount / validOrders.length) * 100).toFixed(1) : '0';
 
-    // Top wilayas & models
-    const wilayaStats = useMemo(() => {
-      const map = {};
-      homeOrders.forEach(o => {
-        if (!o.wilaya) return;
-        map[o.wilaya] = (map[o.wilaya] || 0) + 1;
-      });
-      return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    }, [homeOrders]);
+    const wilayaMap = {};
+    homeOrders.forEach(o => {
+      if (o.wilaya) wilayaMap[o.wilaya] = (wilayaMap[o.wilaya] || 0) + 1;
+    });
+    const wilayaStats = Object.entries(wilayaMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
-    const modelStats = useMemo(() => {
-      const map = {};
-      homeOrders.forEach(o => {
-        const key = `${o.brand || ''} ${o.model || ''}`.trim();
-        if (!key) return;
-        map[key] = (map[key] || 0) + 1;
-      });
-      return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    }, [homeOrders]);
-
-    // Last 14 days bar points
-    const dailyBars = useMemo(() => {
-      const days = [];
-      for (let i = 13; i >= 0; i--) {
-        const d = new Date(nowTs - i * 24 * 3600 * 1000);
-        const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const start = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-        const end = start + 24 * 3600 * 1000;
-        const count = orders.filter(o => o.ts >= start && o.ts < end).length;
-        days.push({ label, count });
-      }
-      return days;
-    }, [orders, nowTs]);
+    const modelMap = {};
+    homeOrders.forEach(o => {
+      const key = `${o.brand || ''} ${o.model || ''}`.trim();
+      if (key) modelMap[key] = (modelMap[key] || 0) + 1;
+    });
+    const modelStats = Object.entries(modelMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
     const maxBarCount = Math.max(1, ...dailyBars.map(b => b.count));
 
-    // Filtered orders list
     const filteredOrders = orders.filter(o => {
       if (orderStatusFilter !== 'الكل' && o.status !== orderStatusFilter) return false;
       if (orderWilayaFilter && o.wilaya !== orderWilayaFilter) return false;
@@ -1414,7 +1452,6 @@
       return true;
     });
 
-    // Filtered abandoned list
     const openAbCount = abandoned.filter(a => !a.converted).length;
     const convAbCount = abandoned.filter(a => a.converted).length;
     const filteredAbandoned = abandoned.filter(a => {
@@ -1447,17 +1484,21 @@
 
     const handleUploadPkgImage = async (idx, file) => {
       if (!file) return;
-      const dataUrl = await compressImageFile(file, 960, 0.82);
-      const nextPkgs = draftSettings.packages.map((p, i) => i === idx ? { ...p, img: dataUrl } : p);
+      const dataUrl = await compressImageFile(file, 860, 0.78);
+      if (!dataUrl) {
+        showToast('تعذر قراءة الصورة');
+        return;
+      }
+      const nextPkgs = safePackages.map((p, i) => i === idx ? { ...p, img: dataUrl } : p);
       const updated = { ...draftSettings, packages: nextPkgs };
       setDraftSettings(updated);
       const ok = saveJson(STORAGE_KEYS.settings, updated);
       onSaveSettings(updated);
-      showToast(ok ? 'تم رفع الصورة وحفظها بنجاح' : 'الصورة كبيرة جداً، جرب صورة أصغر');
+      showToast(ok ? 'تم رفع الصورة وحفظها بنجاح' : 'مساحة التخزين ممتلئة، جرب صورة أصغر');
     };
 
     const clearPkgImage = (idx) => {
-      const nextPkgs = draftSettings.packages.map((p, i) => i === idx ? { ...p, img: '' } : p);
+      const nextPkgs = safePackages.map((p, i) => i === idx ? { ...p, img: '' } : p);
       const updated = { ...draftSettings, packages: nextPkgs };
       setDraftSettings(updated);
       onSaveSettings(updated);
@@ -1465,7 +1506,7 @@
     };
 
     const saveDraftSettings = () => {
-      const cleanPkgs = draftSettings.packages.map(p => ({
+      const cleanPkgs = safePackages.map(p => ({
         ...p,
         price: Math.max(0, Number(p.price) || 0),
         old: Math.max(0, Number(p.old) || 0)
@@ -1530,7 +1571,6 @@
 
       e('div', { className: 'max-w-2xl mx-auto px-3.5 pt-4 space-y-4' },
 
-        // ================= 1. HOME =================
         activeSection === 'home' && e(React.Fragment, null,
           e('div', { className: 'flex items-center justify-between gap-2' },
             e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الرئيسية'),
@@ -1665,7 +1705,6 @@
           )
         ),
 
-        // ================= 2. ORDERS =================
         activeSection === 'orders' && e(React.Fragment, null,
           e('div', { className: 'flex items-center justify-between gap-2' },
             e('div', { className: 'flex items-center gap-2' },
@@ -1712,7 +1751,7 @@
             className: 'w-full px-3.5 py-2.5 rounded-xl bg-clcard border border-clborder text-white text-xs sm:text-sm outline-none focus:border-crimson italic'
           },
             e('option', { value: '' }, 'كل الولايات'),
-            Object.keys(settings.wilayas).map(w => e('option', { key: w, value: w }, w))
+            Object.keys(safeWilayas).map(w => e('option', { key: w, value: w }, w))
           ),
 
           e('div', { className: 'flex gap-1.5 overflow-x-auto hide-scrollbar' },
@@ -1771,7 +1810,6 @@
             )
         ),
 
-        // ================= 3. ABANDONED =================
         activeSection === 'abandoned' && e(React.Fragment, null,
           e('div', { className: 'flex items-center justify-between' },
             e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الطلبات المتروكة'),
@@ -1849,7 +1887,6 @@
             )
         ),
 
-        // ================= 4. CATALOG =================
         activeSection === 'catalog' && e(React.Fragment, null,
           e('div', { className: 'flex items-center justify-between' },
             e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الكتالوج'),
@@ -1870,13 +1907,13 @@
               e('span', { className: 'text-white font-black text-xs' }, bulkPricesOpen ? '▲' : '▼')
             ),
             bulkPricesOpen && e('div', { className: 'space-y-2.5 pt-2 border-t border-clborder' },
-              draftSettings.packages.map((p, idx) => e('div', { key: p.id, className: 'grid grid-cols-3 gap-2 items-center' },
+              safePackages.map((p, idx) => e('div', { key: p.id, className: 'grid grid-cols-3 gap-2 items-center' },
                 e('span', { className: 'text-white text-xs font-bold italic' }, p.title),
                 e('input', {
                   type: 'number',
                   value: p.price,
                   onChange: ev => {
-                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, price: ev.target.value } : item);
+                    const next = safePackages.map((item, i) => i === idx ? { ...item, price: ev.target.value } : item);
                     setDraftSettings({ ...draftSettings, packages: next });
                   },
                   className: 'px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
@@ -1885,7 +1922,7 @@
                   type: 'number',
                   value: p.old,
                   onChange: ev => {
-                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, old: ev.target.value } : item);
+                    const next = safePackages.map((item, i) => i === idx ? { ...item, old: ev.target.value } : item);
                     setDraftSettings({ ...draftSettings, packages: next });
                   },
                   className: 'px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-clmuted text-xs num-ltr'
@@ -1934,7 +1971,7 @@
               .filter(b => !brandSearchAdmin.trim() || b.name.toLowerCase().includes(brandSearchAdmin.trim().toLowerCase()))
               .map(b => {
                 const isExp = expandedBrandName === b.name;
-                const minP = Math.min(...settings.packages.map(p => Number(p.price) || 0));
+                const minP = Math.min(...safePackages.map(p => Number(p.price) || 0));
                 return e('div', {
                   key: b.name,
                   className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2.5'
@@ -2016,11 +2053,10 @@
           )
         ),
 
-        // ================= 5. MEDIA & PACKAGES (UPLOAD FROM PHONE) =================
         activeSection === 'media' && e(React.Fragment, null,
           e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الصور والباقات'),
           e('p', { className: 'text-clmuted text-xs italic' }, 'ارفع صورك مباشرة من معرض الهاتف لكل باقة وعدّل الأسعار والعناوين.'),
-          draftSettings.packages.map((p, idx) => e('div', {
+          safePackages.map((p, idx) => e('div', {
             key: p.id,
             className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3'
           },
@@ -2039,7 +2075,11 @@
                       type: 'file',
                       accept: 'image/*',
                       className: 'hidden',
-                      onChange: ev => handleUploadPkgImage(idx, ev.target.files && ev.target.files[0])
+                      onChange: ev => {
+                        const f = ev.target.files && ev.target.files[0];
+                        ev.target.value = '';
+                        handleUploadPkgImage(idx, f);
+                      }
                     })
                   ),
                   p.img && e('button', {
@@ -2057,7 +2097,7 @@
                   type: 'text',
                   value: p.title,
                   onChange: ev => {
-                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, title: ev.target.value } : item);
+                    const next = safePackages.map((item, i) => i === idx ? { ...item, title: ev.target.value } : item);
                     setDraftSettings({ ...draftSettings, packages: next });
                   },
                   className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
@@ -2069,7 +2109,7 @@
                   type: 'text',
                   value: p.badge || '',
                   onChange: ev => {
-                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, badge: ev.target.value } : item);
+                    const next = safePackages.map((item, i) => i === idx ? { ...item, badge: ev.target.value } : item);
                     setDraftSettings({ ...draftSettings, packages: next });
                   },
                   className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold italic'
@@ -2081,7 +2121,7 @@
                   type: 'number',
                   value: p.price,
                   onChange: ev => {
-                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, price: ev.target.value } : item);
+                    const next = safePackages.map((item, i) => i === idx ? { ...item, price: ev.target.value } : item);
                     setDraftSettings({ ...draftSettings, packages: next });
                   },
                   className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold num-ltr'
@@ -2093,7 +2133,7 @@
                   type: 'number',
                   value: p.old,
                   onChange: ev => {
-                    const next = draftSettings.packages.map((item, i) => i === idx ? { ...item, old: ev.target.value } : item);
+                    const next = safePackages.map((item, i) => i === idx ? { ...item, old: ev.target.value } : item);
                     setDraftSettings({ ...draftSettings, packages: next });
                   },
                   className: 'w-full px-3 py-2 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs font-bold num-ltr'
@@ -2108,7 +2148,6 @@
           }, 'حفظ الصور والأسعار')
         ),
 
-        // ================= 6. DELIVERY =================
         activeSection === 'delivery' && e(React.Fragment, null,
           e('div', { className: 'flex items-center justify-between' },
             e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'أسعار التوصيل'),
@@ -2119,18 +2158,18 @@
             }, 'حفظ التوصيل')
           ),
           e('div', { className: 'carbon-card border border-clborder rounded-2xl p-3.5 space-y-2' },
-            Object.keys(draftSettings.wilayas).map(wKey => e('div', {
+            Object.keys(safeWilayas).map(wKey => e('div', {
               key: wKey,
               className: 'flex items-center justify-between gap-2 py-1 border-b border-clborder/40 text-xs'
             },
               e('span', { className: 'text-white font-bold italic' }, wKey),
               e('input', {
                 type: 'number',
-                value: draftSettings.wilayas[wKey] === null ? '' : draftSettings.wilayas[wKey],
+                value: safeWilayas[wKey] === null ? '' : safeWilayas[wKey],
                 placeholder: 'غير متوفر',
                 onChange: ev => {
                   const val = ev.target.value === '' ? null : Math.max(0, Number(ev.target.value) || 0);
-                  setDraftSettings({ ...draftSettings, wilayas: { ...draftSettings.wilayas, [wKey]: val } });
+                  setDraftSettings({ ...draftSettings, wilayas: { ...safeWilayas, [wKey]: val } });
                 },
                 className: 'w-28 px-2.5 py-1.5 rounded-lg bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
               })
@@ -2138,7 +2177,6 @@
           )
         ),
 
-        // ================= 7. COUPONS =================
         activeSection === 'coupons' && e(React.Fragment, null,
           e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الكوبونات'),
           e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
@@ -2162,7 +2200,7 @@
                   const code = newCouponCode.trim().toUpperCase();
                   const pct = Math.max(1, Math.min(80, Number(newCouponPct) || 0));
                   if (!code) return;
-                  const nextCoupons = [...draftSettings.coupons.filter(c => c.code.toUpperCase() !== code), { code, pct }];
+                  const nextCoupons = [...safeCoupons.filter(c => c.code.toUpperCase() !== code), { code, pct }];
                   const next = { ...draftSettings, coupons: nextCoupons };
                   setDraftSettings(next);
                   onSaveSettings(next);
@@ -2173,7 +2211,7 @@
               }, 'إضافة')
             ),
             e('div', { className: 'space-y-2' },
-              draftSettings.coupons.map(c => e('div', {
+              safeCoupons.map(c => e('div', {
                 key: c.code,
                 className: 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder'
               },
@@ -2181,7 +2219,7 @@
                 e('button', {
                   type: 'button',
                   onClick: () => {
-                    const next = { ...draftSettings, coupons: draftSettings.coupons.filter(x => x.code !== c.code) };
+                    const next = { ...draftSettings, coupons: safeCoupons.filter(x => x.code !== c.code) };
                     setDraftSettings(next);
                     onSaveSettings(next);
                   },
@@ -2192,7 +2230,6 @@
           )
         ),
 
-        // ================= 8. BLOCKED =================
         activeSection === 'blocked' && e(React.Fragment, null,
           e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الأرقام المحظورة'),
           e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
@@ -2208,7 +2245,7 @@
                 type: 'button',
                 onClick: () => {
                   if (newBlockedPhone.length < 9) return;
-                  const list = Array.from(new Set([...(draftSettings.blockedPhones || []), newBlockedPhone]));
+                  const list = Array.from(new Set([...safeBlocked, newBlockedPhone]));
                   const next = { ...draftSettings, blockedPhones: list };
                   setDraftSettings(next);
                   onSaveSettings(next);
@@ -2218,9 +2255,9 @@
                 className: 'px-4 py-2.5 rounded-xl cta-fire-red text-white font-black text-xs italic'
               }, 'حظر')
             ),
-            (draftSettings.blockedPhones || []).length === 0
+            safeBlocked.length === 0
               ? e('div', { className: 'text-clmuted text-xs italic' }, 'لا توجد أرقام محظورة.')
-              : (draftSettings.blockedPhones || []).map(ph => e('div', {
+              : safeBlocked.map(ph => e('div', {
                 key: ph,
                 className: 'flex items-center justify-between px-3 py-2 rounded-xl bg-clbg2 border border-clborder text-xs'
               },
@@ -2228,7 +2265,7 @@
                 e('button', {
                   type: 'button',
                   onClick: () => {
-                    const next = { ...draftSettings, blockedPhones: (draftSettings.blockedPhones || []).filter(x => x !== ph) };
+                    const next = { ...draftSettings, blockedPhones: safeBlocked.filter(x => x !== ph) };
                     setDraftSettings(next);
                     onSaveSettings(next);
                   },
@@ -2238,7 +2275,6 @@
           )
         ),
 
-        // ================= 9. SETTINGS =================
         activeSection === 'settings' && e(React.Fragment, null,
           e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'الإعدادات'),
           e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
@@ -2246,7 +2282,7 @@
               e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'عنوان الواجهة الرئيسي'),
               e('input', {
                 type: 'text',
-                value: draftSettings.heroHeadline,
+                value: draftSettings.heroHeadline || '',
                 onChange: ev => setDraftSettings({ ...draftSettings, heroHeadline: ev.target.value }),
                 className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs italic'
               })
@@ -2255,7 +2291,7 @@
               e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'رقم الهاتف المعروض في الموقع'),
               e('input', {
                 type: 'text',
-                value: draftSettings.supportPhone,
+                value: draftSettings.supportPhone || '',
                 onChange: ev => setDraftSettings({ ...draftSettings, supportPhone: ev.target.value }),
                 className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
               })
@@ -2264,7 +2300,7 @@
               e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'رقم واتساب (213...)'),
               e('input', {
                 type: 'text',
-                value: draftSettings.whatsappPhone,
+                value: draftSettings.whatsappPhone || '',
                 onChange: ev => setDraftSettings({ ...draftSettings, whatsappPhone: ev.target.value }),
                 className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs num-ltr'
               })
@@ -2273,7 +2309,7 @@
               e('label', { className: 'block text-xs text-clmuted mb-1 italic' }, 'كلمة سر الإدارة'),
               e('input', {
                 type: 'text',
-                value: draftSettings.adminPass,
+                value: draftSettings.adminPass || '',
                 onChange: ev => setDraftSettings({ ...draftSettings, adminPass: ev.target.value }),
                 className: 'w-full px-3.5 py-2.5 rounded-xl bg-clbg2 border border-clborder2 text-white text-xs'
               })
@@ -2286,7 +2322,6 @@
           )
         ),
 
-        // ================= 10. BACKUP =================
         activeSection === 'backup' && e(React.Fragment, null,
           e('h1', { className: 'font-tajawal font-black text-white text-2xl italic' }, 'النسخ الاحتياطي'),
           e('div', { className: 'carbon-card border border-clborder rounded-2xl p-4 space-y-3' },
@@ -2316,7 +2351,6 @@
         )
       ),
 
-      // ================= BOTTOM NAVIGATION BAR (5 TABS) =================
       e('nav', {
         className: 'fixed bottom-0 inset-x-0 z-[60] bg-clbg2/95 backdrop-blur-md border-t border-clborder px-2 py-2'
       },
@@ -2358,7 +2392,6 @@
         )
       ),
 
-      // ================= "ALL SECTIONS" DRAWER (المزيد) =================
       moreDrawerOpen && e('div', {
         onClick: () => setMoreDrawerOpen(false),
         className: 'fixed inset-0 z-[65] bg-black/80 backdrop-blur-sm flex items-end justify-center p-3 pb-20 fade-in'
@@ -2537,15 +2570,37 @@
   }
 
   function App() {
-    const [settings, setSettings] = useState(() => ({ ...DEFAULT_SETTINGS, ...loadJson(STORAGE_KEYS.settings, {}) }));
-    const [brands, setBrands] = useState(() => loadJson(STORAGE_KEYS.brands, DEFAULT_BRANDS));
-    const [orders, setOrders] = useState(() => loadJson(STORAGE_KEYS.orders, []));
-    const [abandoned, setAbandoned] = useState(() => loadJson(STORAGE_KEYS.abandoned, []));
+    const [settings, setSettings] = useState(() => {
+      const saved = loadJson(STORAGE_KEYS.settings, {});
+      return {
+        ...DEFAULT_SETTINGS,
+        ...saved,
+        packages: (saved && Array.isArray(saved.packages) && saved.packages.length)
+          ? saved.packages
+          : DEFAULT_SETTINGS.packages
+      };
+    });
+    const [brands, setBrands] = useState(() => {
+      const saved = loadJson(STORAGE_KEYS.brands, null);
+      return Array.isArray(saved) && saved.length ? saved : DEFAULT_BRANDS;
+    });
+    const [orders, setOrders] = useState(() => {
+      const saved = loadJson(STORAGE_KEYS.orders, []);
+      return Array.isArray(saved) ? saved : [];
+    });
+    const [abandoned, setAbandoned] = useState(() => {
+      const saved = loadJson(STORAGE_KEYS.abandoned, []);
+      return Array.isArray(saved) ? saved : [];
+    });
     const [submittedOrder, setSubmittedOrder] = useState(null);
     const [adminOpen, setAdminOpen] = useState(() => {
-      const p = (window.location.pathname || '').toLowerCase();
-      const h = (window.location.hash || '').toLowerCase();
-      return p.endsWith('/adm') || h.includes('adm');
+      try {
+        const p = (window.location.pathname || '').toLowerCase();
+        const h = (window.location.hash || '').toLowerCase();
+        return p.endsWith('/adm') || h.includes('adm');
+      } catch (_) {
+        return false;
+      }
     });
 
     useEffect(() => { saveJson(STORAGE_KEYS.orders, orders); }, [orders]);
@@ -2591,6 +2646,7 @@
     };
 
     const handleConvertAbandoned = (ab) => {
+      const firstPkg = settings.packages[0] || DEFAULT_SETTINGS.packages[0];
       const converted = {
         id: String(Date.now()),
         ts: Date.now(),
@@ -2601,14 +2657,14 @@
         phone: ab.phone,
         brand: ab.brand || 'غير محدد',
         model: ab.model || 'غير محدد',
-        pkgTitle: ab.pkgTitle || settings.packages[0].title,
-        pkgPrice: settings.packages[0].price,
+        pkgTitle: ab.pkgTitle || firstPkg.title,
+        pkgPrice: firstPkg.price,
         shipCost: 500,
         qty: 1,
         wilaya: ab.wilaya || '16 الجزائر',
         commune: 'غير محددة',
         delType: 'home',
-        total: ab.total || settings.packages[0].price,
+        total: ab.total || firstPkg.price,
         logs: []
       };
       setOrders(prev => [converted, ...prev]);
@@ -2653,9 +2709,18 @@
     );
   }
 
+  window.onerror = function() {
+    const rootEl = document.getElementById('root');
+    if (rootEl && !rootEl.innerHTML.trim()) {
+      rootEl.innerHTML =
+        '<div style="padding:24px;color:#F8FAFC;font-family:Cairo,sans-serif;text-align:center;">حدث خطأ مؤقت في المتصفح. أعد تحميل الصفحة.</div>';
+    }
+    return false;
+  };
+
   const root = document.getElementById('root');
   if (root && window.ReactDOM && window.ReactDOM.createRoot) {
-    window.ReactDOM.createRoot(root).render(e(App));
+    window.ReactDOM.createRoot(root).render(e(ErrorBoundary, null, e(App)));
   }
 })();
 </script>
